@@ -13,6 +13,7 @@ extern int getWiFiBars();
 #include "screen_tracker.h"
 #include "screen_adguard.h"
 #include "screen_finance.h"
+#include "screen_calendar.h"
 #include "screen_settings.h"
 #include "settings.h"
 #include "fonts/ui_fonts.h"
@@ -173,6 +174,7 @@ static const char* SCREEN_LABELS[NUM_SCREENS] = {
     "Stocks",
     "AdGuard",
     "Finance",
+    "Kalender",
 };
 
 /** @brief Return the fixed display label for a supported or reserved screen slot. */
@@ -605,6 +607,7 @@ void uiDraw(int screenID, bool autoPlay, bool paused, bool inSettings) {
             case SCR_TRACKER:     drawScreenTracker();     break;
             case SCR_ADGUARD:     drawScreenAdGuard();     break;
             case SCR_FINANCE:     drawScreenFinance();     break;
+            case SCR_CALENDAR:    drawScreenCalendar();    break;
             default:              drawScreenClock();        break; // reserved legacy screen ID
         }
     }
