@@ -45,6 +45,10 @@ struct AppSettings {
     uint16_t touchCal[8];                 // LovyanGFX calibration parameters
     bool     issJumpEnabled;              // jump to Grey Line screen during ISS passes
     bool     issLedEnabled;               // flash onboard green LED when ISS is visible
+    float    issFreqSstv;                 // ISS SSTV downlink (MHz)
+    float    issFreqAprs;                 // ISS APRS downlink (MHz)
+    float    issFreqRptIn;                // ISS voice repeater input / uplink (MHz)
+    float    issFreqRptOut;               // ISS voice repeater output / downlink (MHz)
     bool     lightningLedEnabled;         // flash onboard red LED on a lightning alert
     bool     startupLedEnabled;           // flash onboard blue LED while data loads at boot
     bool     screenshotHoldEnabled;       // 3-second press saves a screenshot to SD
