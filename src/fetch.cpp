@@ -1855,6 +1855,60 @@ void fetchISS() {
                   lat, lon, ascending ? "asc" : "desc", iss.trackCount);
 }
 
+// ─── Timezone auto-detect ─────────────────────────────────────────────────────
+/** @brief Resolve the requested lat/lon (g_tzLookupLat/Lon) to a TZ_LIST entry
+ *         via Open-Meteo's timezone=auto resolver, into g_tzLookup (see fetch.h). */
+void fetchTzLookup() {
+    if (!g_tzLookupReq) return;
+    g_tzLookupReq = false;
+    float lat = g_tzLookupLat, lon = g_tzLookupLon;
+
+    auto setResult = [&](bool failed, int idx) {
+        TzLookupResult r;
+        r.valid  = true;
+        r.failed = failed;
+        if (!failed) {
+            strlcpy(r.tzName,  TZ_LIST[idx].name,  sizeof(r.tzName));
+            strlcpy(r.tzPosix, TZ_LIST[idx].posix, sizeof(r.tzPosix));
+        }
+        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+        g_tzLookup = r;
+        xSemaphoreGive(g_dataMutex);
+    };
+
+    char url[160];
+    snprintf(url, sizeof(url),
+             "https://api.open-meteo.com/v1/forecast"
+             "?latitude=%.4f&longitude=%.4f&current=temperature_2m&timezone=auto",
+             lat, lon);
+    LOG("[tz-lookup] fetching %s\n", url);
+
+    // Open-Meteo always responds with chunked Transfer-Encoding, so this cannot
+    // use the streaming scanners — getStreamPtr() would expose raw "HEX\r\n"
+    // chunk headers.  getString() de-chunks; same treatment as fetchWeather().
+    String body;
+    httpStream(url,
+        [](HTTPClient& http, void* ctx) -> bool {
+            String& b = *(String*)ctx;
+            b = http.getString();
+            return b.length() > 0;
+        },
+        &body, "tz-lookup", 1);   // one-shot: user is waiting on this
+    if (body.isEmpty()) { Serial.println("[tz-lookup] fetch failed"); setResult(true, -1); return; }
+
+    JsonDocument doc;
+    DeserializationError err = deserializeJson(doc, body);
+    if (err) { LOG("[tz-lookup] JSON: %s\n", err.c_str()); setResult(true, -1); return; }
+
+    const char* iana = doc["timezone"] | "";
+    LOG("[tz-lookup] iana=%s\n", iana);
+    int idx = tzFindByIana(iana);
+    if (idx < 0) { Serial.println("[tz-lookup] no match"); setResult(true, -1); return; }
+
+    LOG("[tz-lookup] matched %s\n", TZ_LIST[idx].name);
+    setResult(false, idx);
+}
+
 // ─── AdGuard Home DNS statistics ───────────────────────────────────────────────
 static bool adguardReadCounter(JsonVariantConst value, uint32_t& out) {
     if (value.is<uint32_t>() || value.is<int>()) {
