@@ -230,7 +230,7 @@ static void drawMenu() {
 
         } else if (ri == 3) {
             // ISS Pass LED ON/OFF — flashes the onboard green LED while the ISS is
-            // above the horizon (a radio pass). Works independently of the Grey
+            // above the horizon (an ISS pass). Works independently of the Grey
             // Line screen.
             bool on = g_settings.issLedEnabled;
             spr.setTextColor(C(COL_WHITE));
