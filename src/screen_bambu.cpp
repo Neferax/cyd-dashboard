@@ -97,7 +97,7 @@ void drawScreenBambu() {
             uint8_t r = (hexNibble(tray.color[0]) << 4) | hexNibble(tray.color[1]);
             uint8_t g = (hexNibble(tray.color[2]) << 4) | hexNibble(tray.color[3]);
             uint8_t b = (hexNibble(tray.color[4]) << 4) | hexNibble(tray.color[5]);
-            color = spr.color888(r, g, b);
+            color = ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
         }
         spr.fillCircle(43, y + 8, 5, tray.valid ? C(color) : C(COL_BORDER));
         spr.setTextColor(tray.valid ? C(COL_WHITE) : C(COL_GREY));
