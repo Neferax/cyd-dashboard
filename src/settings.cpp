@@ -160,6 +160,9 @@ static void applyDefaults(AppSettings& s) {
     s.calendarUrl[0] = '\0';
     s.calendarKey[0] = '\0';
     s.calendarConfigPassword[0] = '\0';
+    strlcpy(s.bambuHost, "192.168.178.35", sizeof(s.bambuHost));
+    s.bambuSerial[0] = '\0';
+    s.bambuAccessCode[0] = '\0';
 }
 
 // ─── Load ─────────────────────────────────────────────────────────────────────
@@ -215,6 +218,9 @@ void settingsLoad() {
     strlcpy(g_settings.calendarUrl, doc["calUrl"] | "", sizeof(g_settings.calendarUrl));
     strlcpy(g_settings.calendarKey, doc["calKey"] | "", sizeof(g_settings.calendarKey));
     strlcpy(g_settings.calendarConfigPassword, doc["calPwd"] | "", sizeof(g_settings.calendarConfigPassword));
+    strlcpy(g_settings.bambuHost, doc["bambuHost"] | "192.168.178.35", sizeof(g_settings.bambuHost));
+    strlcpy(g_settings.bambuSerial, doc["bambuSerial"] | "", sizeof(g_settings.bambuSerial));
+    strlcpy(g_settings.bambuAccessCode, doc["bambuCode"] | "", sizeof(g_settings.bambuAccessCode));
 
     JsonArray tc = doc["tcal"].as<JsonArray>();
     if (tc.size() == 8) {
@@ -282,6 +288,9 @@ void settingsSave() {
     doc["calUrl"] = g_settings.calendarUrl;
     doc["calKey"] = g_settings.calendarKey;
     doc["calPwd"] = g_settings.calendarConfigPassword;
+    doc["bambuHost"] = g_settings.bambuHost;
+    doc["bambuSerial"] = g_settings.bambuSerial;
+    doc["bambuCode"] = g_settings.bambuAccessCode;
 
     JsonArray en = doc["screens"].to<JsonArray>();
     for (int i = 0; i < NUM_SCREENS; i++) en.add(g_settings.screenEnabled[i]);
