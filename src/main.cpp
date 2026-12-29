@@ -17,6 +17,7 @@
 #include "screen_bbc.h"
 #include "screen_apple.h"
 #include "service.h"
+#include "calendar_config.h"
 #include "fonts/ui_fonts.h"
 #include <esp_wifi.h>
 
@@ -747,6 +748,7 @@ void loop_firmware() {
 #else
 void loop() {
 #endif
+    calendarConfigHandleClient();
     handleTouch();
 
     serviceFakeISSUpdate();   // Service menu: stage/clear a fake ISS pass
