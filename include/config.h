@@ -4,8 +4,8 @@
 // ─── Version ─────────────────────────────────────────────────────────────────
 #define VERSION_MAJOR  1
 #define VERSION_MINOR  18
-#define VERSION_PATCH  34
-#define VERSION_STR    "1.18.034"
+#define VERSION_PATCH  35
+#define VERSION_STR    "1.18.035"
 
 // ─── Onboard RGB LED ──────────────────────────────────────────────────────────
 // CYD (ESP32-2432S028R) has a common-anode RGB LED: driving a pin LOW lights
