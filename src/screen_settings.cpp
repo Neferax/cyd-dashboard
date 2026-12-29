@@ -129,7 +129,7 @@ static const int MNU_SB_W    = 22;
 static const int MNU_ARROW_H = 22;
 static const int MNU_LIST_W  = SCREEN_W - MNU_SB_W;
 static const int MNU_ROW_H   = 28;
-static const int MNU_NROWS   = 14;  // 7 sub-pages + 7 inline controls
+static const int MNU_NROWS   = 13;  // 7 sub-pages + 6 inline controls
 
 /**
  * @brief Draw the compact settings menu with useful device controls and a draggable scrollbar.
