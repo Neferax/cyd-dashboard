@@ -23,7 +23,6 @@
 // ─── Global instances ─────────────────────────────────────────────────────────
 LGFX              tft;
 WeatherData       g_weather;
-SolarData         g_solar;
 NewsData          g_bbcNews;
 NewsData          g_appleNews;
 TrackerData       g_tracker;
@@ -725,9 +724,8 @@ static void printDataStatus() {
     uint8_t appN  = g_appleNews.count;
     xSemaphoreGive(g_dataMutex);
 
-    Serial.printf("[screens] weather:%-6s  solar:%-6s  iss:%-6s  tracker:%s\n",
-        fsStr(fs[FSRC_WEATHER]), fsStr(fs[FSRC_SOLAR]),
-        fsStr(fs[FSRC_ISS]),     fsStr(fs[FSRC_TRACKER]));
+    Serial.printf("[screens] weather:%-6s  iss:%-6s  tracker:%s\n",
+        fsStr(fs[FSRC_WEATHER]), fsStr(fs[FSRC_ISS]), fsStr(fs[FSRC_TRACKER]));
     Serial.printf("[screens] bbc:%-6s(%d)  apple:%-6s(%d)\n",
         fsStr(fs[FSRC_BBC]), bbcN, fsStr(fs[FSRC_APPLE]), appN);
     Serial.printf("[screens] adguard:%s\n", fsStr(fs[FSRC_ADGUARD]));
