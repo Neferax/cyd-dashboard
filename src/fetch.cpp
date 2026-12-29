@@ -3185,31 +3185,13 @@ void fetchTask(void* param) {
                   heap_caps_get_largest_free_block(MALLOC_CAP_DMA),
                   ESP.getFreeHeap());
 
-    bool weatherOk = false, solarOk    = false;
-    bool newsOk    = false, stockOk    = false;
-    bool issOk     = false, dxOk       = false;
-    bool potaOk    = false, sotaOk     = false;
-    bool contestOk = false, pskOk      = false;
-    bool ft8Ok     = false;
-    bool adguardOk = false;
+    bool weatherOk = false, solarOk = false;
+    bool newsOk = false, stockOk = false;
+    bool issOk = false, adguardOk = false;
 
     // ── Boot fetch ────────────────────────────────────────────────────────────
-    fetchBBCNews();   fetchAppleNews();   fetchTracker();
-    fetchWeather();   fetchSolar();       fetchISS();
-    fetchAdGuard();
-    fetchDXSpots();   fetchPOTASpots();
-    // fetchPSKReporter() / fetchFT8Spots() deferred to task loop: each successful
-    // pskreporter.info connection leaves a 16 KB orphan TCP receive buffer ~30 s
-    // after close (server continues sending after the client reads and disconnects).
-    // Running them at boot fragments lb8bit from 34804 → 18420, which is below the
-    // 33434 B mbedTLS minimum, breaking all subsequent task-loop HTTPS connections.
-    fetchSOTASpots();
-#if !DIAG_NO_CONTESTS
-    fetchContests();
-#endif
-    // ContestCalendar re-enabled: CONFIG_MBEDTLS_HARDWARE_AES=n (platformio.ini)
-    // forces software AES, eliminating the PADLOCK misalignment that previously
-    // caused the orphan-buffer / ctx=FAIL crash.
+    fetchBBCNews(); fetchAppleNews(); fetchTracker();
+    fetchWeather(); fetchSolar(); fetchISS(); fetchAdGuard();
 
     xSemaphoreTake(g_dataMutex, portMAX_DELAY);
     newsOk    = g_bbcNews.valid;
@@ -3217,12 +3199,6 @@ void fetchTask(void* param) {
     weatherOk = g_weather.valid;
     solarOk   = g_solar.valid;
     issOk     = g_iss.valid;
-    dxOk      = g_dxSpots.valid;
-    potaOk    = g_potaSpots.valid;
-    sotaOk    = g_sotaSpots.valid;
-    contestOk = g_contests.valid;
-    pskOk     = g_pskData.valid;
-    ft8Ok     = g_ft8Spots.valid;
     adguardOk = g_adguard.valid && g_adguard.running;
     xSemaphoreGive(g_dataMutex);
 
@@ -3231,12 +3207,6 @@ void fetchTask(void* param) {
     unsigned long lastWeather = millis();
     unsigned long lastSolar   = millis();
     unsigned long lastISS     = millis();
-    unsigned long lastDX      = millis();
-    unsigned long lastPOTA    = millis();
-    unsigned long lastSOTA    = millis();
-    unsigned long lastContest = millis();
-    unsigned long lastPSK     = millis();
-    unsigned long lastFT8     = millis();
     unsigned long lastAdGuard = millis();
 
     for (;;) {
@@ -3288,55 +3258,6 @@ void fetchTask(void* param) {
             issOk = g_iss.valid;
             xSemaphoreGive(g_dataMutex);
             lastISS = millis();
-        }
-        if (now - lastDX >= (dxOk ? REFRESH_DXSPOTS_MS : 30000UL)) {
-            fetchDXSpots();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            dxOk = g_dxSpots.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastDX = millis();
-        }
-        if (now - lastPOTA >= (potaOk ? REFRESH_POTASPOTS_MS : 30000UL)) {
-            fetchPOTASpots();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            potaOk = g_potaSpots.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastPOTA = millis();
-        }
-        if (now - lastSOTA >= (sotaOk ? REFRESH_SOTASPOTS_MS : 90000UL)) {
-            fetchSOTASpots();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            sotaOk = g_sotaSpots.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastSOTA = millis();
-        }
-        if (!DIAG_NO_CONTESTS &&
-            now - lastContest >= (contestOk ? REFRESH_CONTESTS_MS : 90000UL)) {
-            fetchContests();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            contestOk = g_contests.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastContest = millis();
-        }
-        if (now - lastPSK >= (pskOk ? REFRESH_PSK_MS : 60000UL)) {
-            fetchPSKReporter();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            pskOk = g_pskData.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastPSK = millis();
-            vTaskDelay(pdMS_TO_TICKS(500)); // let SSL cleanup before next HTTPS
-        }
-        if (g_forceFetchFT8 ||
-            now - lastFT8 >= (ft8Ok ? REFRESH_FT8_MS : 60000UL)) {
-            fetchFT8Spots();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            ft8Ok = g_ft8Spots.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastFT8 = millis();
-            g_forceFetchFT8 = false;
-        }
-        if (g_contestDetailReq >= 0) {
-            fetchContestDetail();
         }
         if (g_tzLookupReq) {
             fetchTzLookup();
