@@ -137,11 +137,10 @@ static const int MNU_SB_W    = 22;
 static const int MNU_ARROW_H = 22;
 static const int MNU_LIST_W  = SCREEN_W - MNU_SB_W;
 static const int MNU_ROW_H   = 28;
-static const int MNU_NROWS   = 16;  // 10 sub-page rows + 6 inline toggles
+static const int MNU_NROWS   = 12;  // 6 sub-pages + 6 inline controls
 
 /**
- * @brief Draw the main settings menu: a scrollable list of 16 alphabetical rows
- *        (inline toggles and sub-page links) with a draggable sidebar scrollbar.
+ * @brief Draw the compact settings menu with useful device controls and a draggable scrollbar.
  */
 static void drawMenu() {
     // Header
@@ -173,17 +172,14 @@ static void drawMenu() {
         }
     }
 
-    // Alphabetical row order (16 rows):
-    //  0 Brightness  1 Callsign  2 Distance Units  3 ISS Frequencies
-    //  4 ISS Pass Alert  5 ISS Pass LED  6 Lightning LED  7 Location
-    //  8 Mode Filter  9 Screens  10 Service  11 Startup LED
-    //  12 Stocks Tracker  13 Temperature Units  14 Timezone  15 Touch Calibrate
-    // Rows 2, 4, 5, 6, 11, 13 are inline toggles; the rest navigate to a sub-page.
-    // Sub-page rows 0,1,3,7,8,9,10,12,14,15 map to labels[] below.
-    static const char* labels[10] = {
-        "Brightness", "Callsign", "ISS Frequencies", "Location",
-        "Mode Filter", "Screens", "Service", "Stocks Tracker",
-        "Timezone", "Touch Calibrate"
+    // Compact row order:
+    // 0 Brightness, 1 Distance Units, 2 ISS Pass Alert, 3 ISS Pass LED,
+    // 4 Lightning LED, 5 Location, 6 Screens, 7 Startup LED,
+    // 8 Stocks Tracker, 9 Temperature, 10 Timezone, 11 Touch Calibrate.
+    // Radio-specific Callsign, ISS frequency and Mode Filter entries are removed.
+    static const char* labels[6] = {
+        "Brightness", "Location", "Screens",
+        "Stocks Tracker", "Timezone", "Touch Calibrate"
     };
 
     // Two-option selector, right-justified and sized to match the ON/OFF toggle
@@ -210,14 +206,14 @@ static void drawMenu() {
         spr.drawFastHLine(0, ry, MNU_LIST_W, C(COL_BORDER));
         spr.setFont(UI_FONT_12);
 
-        if (ri == 2) {
+        if (ri == 1) {
             // Distance Units: [mi] [km]
             spr.setTextColor(C(COL_WHITE));
             spr.setCursor(14, ry + 8);
             spr.print("Distance Units");
             drawSelector(ry, "mi", "km", !g_settings.useKm);
 
-        } else if (ri == 4) {
+        } else if (ri == 2) {
             // ISS Pass Alert — greyed out when Grey Line screen is disabled
             bool greyAvail = g_settings.screenEnabled[SCR_GREYLINE];
             bool on        = greyAvail && g_settings.issJumpEnabled;
@@ -240,7 +236,7 @@ static void drawMenu() {
                 spr.print("(ISS Tracker off)");
             }
 
-        } else if (ri == 5) {
+        } else if (ri == 3) {
             // ISS Pass LED ON/OFF — flashes the onboard green LED while the ISS is
             // above the horizon (a radio pass). Works independently of the Grey
             // Line screen.
@@ -258,7 +254,7 @@ static void drawMenu() {
             spr.setCursor(MNU_LIST_W - 34, ry + 8);
             spr.print("OFF");
 
-        } else if (ri == 6) {
+        } else if (ri == 4) {
             // Lightning LED ON/OFF — flashes the onboard red LED on a lightning alert
             bool on = g_settings.lightningLedEnabled;
             spr.setTextColor(C(COL_WHITE));
@@ -274,7 +270,7 @@ static void drawMenu() {
             spr.setCursor(MNU_LIST_W - 34, ry + 8);
             spr.print("OFF");
 
-        } else if (ri == 11) {
+        } else if (ri == 7) {
             // Startup LED ON/OFF — flashes the onboard blue LED while data loads
             bool on = g_settings.startupLedEnabled;
             spr.setTextColor(C(COL_WHITE));
@@ -290,7 +286,7 @@ static void drawMenu() {
             spr.setCursor(MNU_LIST_W - 34, ry + 8);
             spr.print("OFF");
 
-        } else if (ri == 13) {
+        } else if (ri == 9) {
             // Temperature Units: [°C] [°F]
             spr.setTextColor(C(COL_WHITE));
             spr.setCursor(14, ry + 8);
@@ -298,12 +294,10 @@ static void drawMenu() {
             drawSelector(ry, "C", "F", g_settings.useCelsius);
 
         } else {
-            // Sub-page navigation row. Sub-page rows: 0,1,3,7,8,9,10,12,14,15.
-            int li = ri < 2  ? ri
-                   : ri == 3  ? 2
-                   : ri < 11  ? ri - 4    // 7,8,9,10 → 3,4,5,6
-                   : ri == 12 ? 7         // Stocks Tracker
-                              : ri - 6;   // 14,15 → 8,9
+            // Sub-page rows: 0 Brightness, 5 Location, 6 Screens,
+            // 8 Stocks Tracker, 10 Timezone, 11 Touch Calibrate.
+            int li = (ri == 0) ? 0 : (ri == 5) ? 1 : (ri == 6) ? 2
+                   : (ri == 8) ? 3 : (ri == 10) ? 4 : 5;
             spr.setTextColor(C(COL_WHITE));
             spr.setCursor(14, ry + 8);
             spr.print(labels[li]);
@@ -1215,7 +1209,7 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
             int ri  = g_menuScroll + vi;
             if (vi < 0 || vi >= visRows || ri >= MNU_NROWS) break;
 
-            if (ri == 2) {
+            if (ri == 1) {
                 // Distance Units: [mi] left button | [km] right button
                 // Split at the OFF-button edge, matching the ON/OFF toggles.
                 bool nowKm = (sx >= MNU_LIST_W - 40);
@@ -1223,25 +1217,25 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
                     g_settings.useKm = nowKm;
                     settingsSave();
                 }
-            } else if (ri == 4) {
+            } else if (ri == 2) {
                 // ISS Pass Alert ON/OFF toggle — only if Grey Line screen is on
                 if (g_settings.screenEnabled[SCR_GREYLINE]) {
                     g_settings.issJumpEnabled = (sx < MNU_LIST_W - 40);
                     settingsSave();
                 }
-            } else if (ri == 5) {
+            } else if (ri == 3) {
                 // ISS Pass LED ON/OFF toggle (same button geometry as row 4)
                 g_settings.issLedEnabled = (sx < MNU_LIST_W - 40);
                 settingsSave();
-            } else if (ri == 6) {
+            } else if (ri == 4) {
                 // Lightning LED ON/OFF toggle (same button geometry as row 4)
                 g_settings.lightningLedEnabled = (sx < MNU_LIST_W - 40);
                 settingsSave();
-            } else if (ri == 11) {
+            } else if (ri == 7) {
                 // Startup LED ON/OFF toggle (same button geometry as row 4)
                 g_settings.startupLedEnabled = (sx < MNU_LIST_W - 40);
                 settingsSave();
-            } else if (ri == 13) {
+            } else if (ri == 9) {
                 // Temperature: [C] left button | [F] right button
                 // Split at the OFF-button edge, matching the ON/OFF toggles.
                 bool nowCelsius = (sx < MNU_LIST_W - 40);
@@ -1252,21 +1246,12 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
             } else {
                 strlcpy(g_editGrid, g_settings.grid, sizeof(g_editGrid));
                 switch (ri) {
-                    case 0: g_page = PAGE_BRIGHTNESS; break;
-                    case 1:
-                        memset(g_editCall, ' ', 6); g_editCall[6] = '\0';
-                        { int cl = (int)strlen(g_settings.callsign); if (cl > 6) cl = 6;
-                          for (int i = 0; i < cl; i++) g_editCall[i] = g_settings.callsign[i]; }
-                        g_page = PAGE_CALLSIGN;
-                        break;
-                    case 3: g_page = PAGE_ISSFREQ;  break;
-                    case 7: g_page = PAGE_LOCATION; break;
-                    case 8: g_page = PAGE_MODES; break;
-                    case 9: g_page = PAGE_SCREENS;  g_scrScroll = 0; break;
-                    case 10: g_page = PAGE_SERVICE; break;
-                    case 12: g_page = PAGE_TRACKER;  break;   // Stocks Tracker
-                    case 14: g_page = PAGE_TIMEZONE; break;
-                    case 15: g_page = PAGE_CALIBRATE; break;
+                    case 0:  g_page = PAGE_BRIGHTNESS; break;
+                    case 5:  g_page = PAGE_LOCATION; break;
+                    case 6:  g_page = PAGE_SCREENS; g_scrScroll = 0; break;
+                    case 8:  g_page = PAGE_TRACKER; break;
+                    case 10: g_page = PAGE_TIMEZONE; break;
+                    case 11: g_page = PAGE_CALIBRATE; break;
                 }
             }
         }
