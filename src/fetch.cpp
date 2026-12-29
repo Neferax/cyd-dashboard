@@ -22,13 +22,6 @@ static void logTs() {
 }
 #define LOG(...) do { logTs(); Serial.printf(__VA_ARGS__); } while(0)
 
-// Diagnostic: skip contestcalendar.com.  Its TLS handshake aborts on the
-// hardware-AES misalignment (PADLOCK) and leaves ~30 KB of mbedTLS allocations
-// behind, collapsing lb8bit from 34804 to ~4084 permanently — after which every
-// HTTPS fetch fails until reboot.  Set to 0 once mbedTLS is rebuilt with
-// hardware AES disabled for real.
-#define DIAG_NO_CONTESTS 0
-
 // Largest SINGLE contiguous block mbedTLS needs for a handshake.
 //
 // Was 33434 (= in_buf 16717 + out_buf 16717), because the stock Arduino build
