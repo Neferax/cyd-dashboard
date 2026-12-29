@@ -1055,70 +1055,6 @@ void fetchWeather() {
                   wd.dayCount);
 }
 
-// ─── SOLAR ────────────────────────────────────────────────────────────────────
-/** @brief Fetch HF solar/geomagnetic indices and band conditions from hamqsl
- *         into g_solar (see fetch.h). */
-void fetchSolar() {
-    g_fetchState[FSRC_SOLAR] = FS_ACTIVE;
-    // hamqsl solarxml.php is ~3 KB.  This is the memory-hungriest fetch (big
-    // buffer + a cert that needs more RSA/BIGNUM scratch than the others), so it
-    // was failing the handshake at low-heap moments.  httpFetchTextAlloc defers
-    // the buffer's allocation until AFTER the handshake, freeing that heap for
-    // the RSA/BIGNUM cert verify.  Parsed in place, then released.
-    const size_t SOLAR_CAP = 6144;
-    size_t slen = 0;
-    char* sbuf = httpFetchTextAlloc(API_SOLAR, SOLAR_CAP, "solar", slen);
-    if (!sbuf) { g_fetchState[FSRC_SOLAR] = FS_FAIL; return; }
-    String body(sbuf);
-    free(sbuf);
-
-    SolarData sd;
-    sd.valid    = true;
-    sd.sfi      = xmlGet(body, "solarflux").toInt();
-    sd.aIndex   = xmlGet(body, "aindex").toInt();
-    sd.kIndex   = xmlGet(body, "kindex").toInt();
-    sd.sunspots = xmlGet(body, "sunspots").toInt();
-    strlcpy(sd.xray,        xmlGet(body, "xray").c_str(),        sizeof(sd.xray));
-    strlcpy(sd.geoField,    xmlGet(body, "geomagfield").c_str(), sizeof(sd.geoField));
-    strlcpy(sd.signalNoise, xmlGet(body, "signalnoise").c_str(), sizeof(sd.signalNoise));
-
-    // hamqsl.com solarxml.php uses range-pair band names.
-    // Map 7 individual display bands to the 4 XML range pairs.
-    static const char* DISP[]  = { "80m", "40m", "20m", "17m", "15m", "12m", "10m" };
-    static const char* XML[]   = { "80m-40m","80m-40m","30m-20m","17m-15m","17m-15m","12m-10m","12m-10m" };
-    sd.bandCount = 7;
-    for (int i = 0; i < 7; i++) {
-        strlcpy(sd.bands[i].band, DISP[i], sizeof(sd.bands[i].band));
-        String dv = xmlGetBand(body, XML[i], "day");
-        String nv = xmlGetBand(body, XML[i], "night");
-        strlcpy(sd.bands[i].day,   dv.length() ? dv.c_str() : "?", sizeof(sd.bands[i].day));
-        strlcpy(sd.bands[i].night, nv.length() ? nv.c_str() : "?", sizeof(sd.bands[i].night));
-    }
-
-    // Debug: show what the first <band> tag actually looks like
-    {
-        int ccPos = body.indexOf("<calculatedconditions>");
-        if (ccPos < 0) {
-            LOG("[solar] WARNING: no <calculatedconditions> in body (len=%u)\n",
-                          body.length());
-        } else {
-            int bpos = body.indexOf("<band", ccPos);
-            if (bpos >= 0) {
-                int bend = body.indexOf("</band>", bpos);
-                String sample = body.substring(bpos, bend + 7);
-                LOG("[solar] band sample: %s\n", sample.c_str());
-            }
-        }
-    }
-
-    xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-    g_solar = sd;
-    xSemaphoreGive(g_dataMutex);
-    g_fetchState[FSRC_SOLAR] = FS_OK;
-    LOG("[solar] OK  SFI:%d K:%d A:%d  80m-day:%s\n",
-                  sd.sfi, sd.kIndex, sd.aIndex, sd.bands[0].day);
-}
-
 // ─── RSS PARSER ───────────────────────────────────────────────────────────────
 
 /**
@@ -2028,19 +1964,18 @@ void fetchTask(void* param) {
                   heap_caps_get_largest_free_block(MALLOC_CAP_DMA),
                   ESP.getFreeHeap());
 
-    bool weatherOk = false, solarOk = false;
+    bool weatherOk = false;
     bool newsOk = false, stockOk = false;
     bool issOk = false, adguardOk = false;
 
     // ── Boot fetch ────────────────────────────────────────────────────────────
     fetchBBCNews(); fetchAppleNews(); fetchTracker();
-    fetchWeather(); fetchSolar(); fetchISS(); fetchAdGuard();
+    fetchWeather(); fetchISS(); fetchAdGuard();
 
     xSemaphoreTake(g_dataMutex, portMAX_DELAY);
     newsOk    = g_bbcNews.valid;
     stockOk   = g_tracker.valid;
     weatherOk = g_weather.valid;
-    solarOk   = g_solar.valid;
     issOk     = g_iss.valid;
     adguardOk = g_adguard.valid && g_adguard.running;
     xSemaphoreGive(g_dataMutex);
@@ -2048,7 +1983,6 @@ void fetchTask(void* param) {
     unsigned long lastNews    = millis();
     unsigned long lastStock   = millis();
     unsigned long lastWeather = millis();
-    unsigned long lastSolar   = millis();
     unsigned long lastISS     = millis();
     unsigned long lastAdGuard = millis();
 
@@ -2080,13 +2014,6 @@ void fetchTask(void* param) {
             xSemaphoreGive(g_dataMutex);
             lastWeather = millis();
             g_forceFetchWeather = false;
-        }
-        if (now - lastSolar >= (solarOk ? REFRESH_SOLAR_MS : 90000UL)) {
-            fetchSolar();
-            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
-            solarOk = g_solar.valid;
-            xSemaphoreGive(g_dataMutex);
-            lastSolar = millis();
         }
         if (now - lastAdGuard >= (adguardOk ? REFRESH_ADGUARD_MS : 30000UL)) {
             fetchAdGuard();
