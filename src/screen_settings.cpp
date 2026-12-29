@@ -860,7 +860,7 @@ void drawScreenSettings() {
 
 // ─── Public: enter ────────────────────────────────────────────────────────────
 /** @brief Enter the settings UI: reset to the main menu and seed the editors
- *         (grid, callsign) and timezone scroll position. See screen_settings.h. */
+ *         (grid) and timezone scroll position. See screen_settings.h. */
 void settingsEnter() {
     g_page     = PAGE_MENU;
     g_scrScroll = 0;
