@@ -1818,7 +1818,17 @@ static void bambuMqttCallback(char* topic, uint8_t* payload, unsigned int length
     BambuData& dst = g_bambu;
     const char* state = print["gcode_state"] | "";
     const char* job = print["subtask_name"] | "";
-    if (state[0]) strlcpy(dst.state, state, sizeof(dst.state));
+    if (state[0]) {
+        strlcpy(dst.state, state, sizeof(dst.state));
+        if (!strcmp(state, "IDLE")) {
+            dst.progress = 0;
+            dst.remainingMinutes = 0;
+            dst.job[0] = '\0';
+        } else if (!strcmp(state, "FINISH")) {
+            dst.progress = 100;
+            dst.remainingMinutes = 0;
+        }
+    }
     if (job[0]) strlcpy(dst.job, job, sizeof(dst.job));
     if (print["mc_percent"].is<int>()) {
         int p = print["mc_percent"].as<int>();
