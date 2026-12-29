@@ -68,7 +68,7 @@ void drawScreenBambu() {
     if (fill > 0) spr.fillRoundRect(9, CONTENT_Y + 65, fill, 9, 2, C(COL_GREEN));
     spr.setTextColor(C(COL_WHITE));
     spr.setCursor(8, CONTENT_Y + 80);
-    spr.printf("%u%%", data.progress);
+    spr.printf("%u%%", (unsigned)data.progress);
     spr.setTextColor(C(COL_GREY));
     spr.setCursor(60, CONTENT_Y + 80);
     if (data.remainingMinutes)
@@ -92,7 +92,7 @@ void drawScreenBambu() {
         spr.drawFastHLine(8, y + 16, SCREEN_W - 16, C(COL_BORDER));
         spr.setTextColor(C(COL_GREY));
         spr.setCursor(10, y + 3);
-        spr.printf("S%u", i + 1);
+        spr.printf("S%u", (unsigned)(i + 1));
         uint32_t color = COL_BORDER;
         if (tray.color[0] && strlen(tray.color) >= 6) {
             uint8_t r = (hexNibble(tray.color[0]) << 4) | hexNibble(tray.color[1]);
@@ -107,7 +107,7 @@ void drawScreenBambu() {
         if (tray.valid) {
             spr.setTextColor(C(COL_GREEN));
             spr.setCursor(SCREEN_W - 45, y + 3);
-            spr.printf("%u%%", tray.remain);
+            spr.printf("%u%%", (unsigned)tray.remain);
         }
     }
 }
