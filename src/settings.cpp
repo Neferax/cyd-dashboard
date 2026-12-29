@@ -142,6 +142,10 @@ static void applyDefaults(AppSettings& s) {
     memset(s.touchCal, 0, sizeof(s.touchCal));
     s.issJumpEnabled = true;
     s.issLedEnabled  = true;
+    s.issFreqSstv    = 437.550f;
+    s.issFreqAprs    = 145.825f;
+    s.issFreqRptIn   = 145.990f;
+    s.issFreqRptOut  = 437.800f;
     s.lightningLedEnabled = true;
     s.startupLedEnabled   = true;
     s.screenshotHoldEnabled = false;
@@ -190,6 +194,10 @@ void settingsLoad() {
     g_settings.trackerRangeYears =    doc["range"] | 4;
     g_settings.issJumpEnabled =      doc["issJump"]   | true;
     g_settings.issLedEnabled  =      doc["issLed"]    | true;
+    g_settings.issFreqSstv    =      doc["fSstv"]     | 437.550;
+    g_settings.issFreqAprs    =      doc["fAprs"]     | 145.825;
+    g_settings.issFreqRptIn   =      doc["fRptIn"]    | 145.990;
+    g_settings.issFreqRptOut  =      doc["fRptOut"]   | 437.800;
     g_settings.lightningLedEnabled =  doc["ltngLed"]  | true;
     g_settings.startupLedEnabled   =  doc["bootLed"]  | true;
     g_settings.screenshotHoldEnabled = doc["ssHold"]  | false;
@@ -249,6 +257,10 @@ void settingsSave() {
     doc["range"]  = g_settings.trackerRangeYears;
     doc["issJump"] = g_settings.issJumpEnabled;
     doc["issLed"]  = g_settings.issLedEnabled;
+    doc["fSstv"]   = g_settings.issFreqSstv;
+    doc["fAprs"]   = g_settings.issFreqAprs;
+    doc["fRptIn"]  = g_settings.issFreqRptIn;
+    doc["fRptOut"] = g_settings.issFreqRptOut;
     doc["ltngLed"] = g_settings.lightningLedEnabled;
     doc["bootLed"] = g_settings.startupLedEnabled;
     doc["ssHold"]  = g_settings.screenshotHoldEnabled;
