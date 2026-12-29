@@ -209,6 +209,9 @@ void settingsLoad() {
     g_settings.adguardPort = doc["agp"] | ADGUARD_DEFAULT_PORT;
     strlcpy(g_settings.adguardUser, doc["agu"] | "", sizeof(g_settings.adguardUser));
     strlcpy(g_settings.adguardPassword, doc["agw"] | "", sizeof(g_settings.adguardPassword));
+    strlcpy(g_settings.calendarUrl, doc["calUrl"] | "", sizeof(g_settings.calendarUrl));
+    strlcpy(g_settings.calendarKey, doc["calKey"] | "", sizeof(g_settings.calendarKey));
+    strlcpy(g_settings.calendarConfigPassword, doc["calPwd"] | "", sizeof(g_settings.calendarConfigPassword));
 
     JsonArray tc = doc["tcal"].as<JsonArray>();
     if (tc.size() == 8) {
@@ -273,6 +276,9 @@ void settingsSave() {
     doc["agp"] = g_settings.adguardPort;
     doc["agu"] = g_settings.adguardUser;
     doc["agw"] = g_settings.adguardPassword;
+    doc["calUrl"] = g_settings.calendarUrl;
+    doc["calKey"] = g_settings.calendarKey;
+    doc["calPwd"] = g_settings.calendarConfigPassword;
 
     JsonArray en = doc["screens"].to<JsonArray>();
     for (int i = 0; i < NUM_SCREENS; i++) en.add(g_settings.screenEnabled[i]);
