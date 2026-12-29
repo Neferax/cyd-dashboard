@@ -59,10 +59,10 @@
 #define COL_LAND_EDGE   0x2D6020UL
 #define COL_SUN         0xFFE040UL
 
-// ─── Location — IO92js ───────────────────────────────────────────────────────
-#define QTH_LAT   52.77f
-#define QTH_LON   (-1.21f)
-#define QTH_GRID  "IO92js"
+// ─── Default location — Duisburg / 47239 ─────────────────────────────────────
+#define QTH_LAT   51.36f
+#define QTH_LON   6.67f
+#define QTH_GRID  "JO31ij"
 
 // ─── Timing ───────────────────────────────────────────────────────────────────
 #define CYCLE_MS              8000UL    // Auto-advance interval
@@ -83,8 +83,8 @@
 #define WIFI_AP_NAME  "CYD-Dashboard"
 #define NTP_SERVER1   "pool.ntp.org"
 #define NTP_SERVER2   "time.google.com"
-// POSIX TZ string for Europe/London — handles BST/GMT automatically
-#define TZ_LONDON     "GMT0BST,M3.5.0/1,M10.5.0"
+// POSIX TZ string for Europe/Berlin — handles CET/CEST automatically
+#define TZ_BERLIN     "CET-1CEST,M3.5.0,M10.5.0/3"
 
 // API endpoints
 // ISS uses plain HTTP (api.open-notify.org has no HTTPS); everything else uses HTTPS.
