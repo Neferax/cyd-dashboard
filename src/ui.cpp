@@ -601,6 +601,7 @@ void uiDraw(int screenID, bool autoPlay, bool paused, bool inSettings) {
             case SCR_APPLE:       drawScreenApple();       break;
             case SCR_TRACKER:     drawScreenTracker();     break;
             case SCR_ADGUARD:     drawScreenAdGuard();     break;
+            default:              drawScreenClock();        break; // reserved legacy screen ID
         }
     }
 
