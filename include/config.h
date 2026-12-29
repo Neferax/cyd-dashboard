@@ -62,7 +62,7 @@
 // ─── Default location — Duisburg / 47239 ─────────────────────────────────────
 #define QTH_LAT   51.36f
 #define QTH_LON   6.67f
-#define QTH_GRID  "JO31ij"
+#define QTH_GRID  "JO31ii"
 
 // ─── Timing ───────────────────────────────────────────────────────────────────
 #define CYCLE_MS              8000UL    // Auto-advance interval
