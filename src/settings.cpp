@@ -135,6 +135,7 @@ static void applyDefaults(AppSettings& s) {
     s.screenEnabled[SCR_POTASPOTS] = false;
     s.screenEnabled[SCR_SOTASPOTS] = false;
     s.screenEnabled[SCR_CONTESTS] = false;
+    s.screenEnabled[SCR_FINANCE] = true;
     strlcpy(s.trackerSymbol, "%5EGSPC",        sizeof(s.trackerSymbol));
     strlcpy(s.trackerName,   "S&P 500",        sizeof(s.trackerName));
     s.trackerRangeYears = 4;
@@ -230,6 +231,7 @@ void settingsLoad() {
     g_settings.screenEnabled[SCR_POTASPOTS] = false;
     g_settings.screenEnabled[SCR_SOTASPOTS] = false;
     g_settings.screenEnabled[SCR_CONTESTS] = false;
+    g_settings.screenEnabled[SCR_FINANCE] = true;
 
     // Ensure at least one screen is always enabled
     bool any = false;
