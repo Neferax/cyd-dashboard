@@ -171,7 +171,7 @@ static const char* SCREEN_LABELS[NUM_SCREENS] = {
     "Apple News",
     "Stocks",
     "AdGuard",
-}
+};
 
 /** @brief Return the fixed display label for a supported or reserved screen slot. */
 static const char* screenLabel(int id) {
