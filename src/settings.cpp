@@ -6,7 +6,6 @@
 AppSettings      g_settings;
 volatile bool    g_forceFetchWeather = false;
 volatile bool    g_forceFetchTracker = false;
-volatile bool    g_forceFetchFT8     = false;
 
 // ─── Timezone table ───────────────────────────────────────────────────────────
 const TzEntry TZ_LIST[TZ_COUNT] = {
@@ -115,29 +114,6 @@ void gridToLatLon(const char* grid, float& lat, float& lon) {
     lon = lo;
 }
 
-// ─── Mode classification ──────────────────────────────────────────────────────
-/** @brief Classify a mode string into a SPOT_MODE_* bit. See settings.h.
- *         @return The matching bit, or SPOT_MODE_OTHER if unrecognised. */
-uint8_t classifyMode(const char* m) {
-    if (!m || !m[0]) return SPOT_MODE_OTHER;
-    if (strcasecmp(m, "CW")   == 0) return SPOT_MODE_CW;
-    if (strcasecmp(m, "SSB")  == 0) return SPOT_MODE_SSB;
-    if (strcasecmp(m, "LSB")  == 0) return SPOT_MODE_SSB;
-    if (strcasecmp(m, "USB")  == 0) return SPOT_MODE_SSB;
-    if (strcasecmp(m, "AM")   == 0) return SPOT_MODE_SSB;
-    if (strcasecmp(m, "FM")   == 0) return SPOT_MODE_SSB;
-    if (strcasecmp(m, "FT8")  == 0) return SPOT_MODE_FT8;
-    if (strcasecmp(m, "FT4")  == 0) return SPOT_MODE_FT4;
-    if (strcasecmp(m, "RTTY") == 0) return SPOT_MODE_RTTY;
-    if (strcasecmp(m, "PSK")  == 0) return SPOT_MODE_RTTY;
-    if (strcasecmp(m, "PSK31")== 0) return SPOT_MODE_RTTY;
-    if (strcasecmp(m, "JT65") == 0) return SPOT_MODE_RTTY;
-    if (strcasecmp(m, "JT9")  == 0) return SPOT_MODE_RTTY;
-    if (strcasecmp(m, "JS8")  == 0) return SPOT_MODE_RTTY;
-    if (strcasecmp(m, "WSPR") == 0) return SPOT_MODE_RTTY;
-    return SPOT_MODE_OTHER;
-}
-
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 /**
  * @brief Populate a settings struct with the built-in factory defaults.
@@ -162,8 +138,6 @@ static void applyDefaults(AppSettings& s) {
     strlcpy(s.trackerSymbol, "%5EGSPC",        sizeof(s.trackerSymbol));
     strlcpy(s.trackerName,   "S&P 500",        sizeof(s.trackerName));
     s.trackerRangeYears = 4;
-    strlcpy(s.callsign,    "M0KGO",            sizeof(s.callsign));
-    s.modeFilter = SPOT_MODE_ALL;
     s.touchCalValid = false;
     memset(s.touchCal, 0, sizeof(s.touchCal));
     s.issJumpEnabled = true;
@@ -174,12 +148,6 @@ static void applyDefaults(AppSettings& s) {
     s.brightness     = 200;
     s.useCelsius     = true;
     s.useKm          = false;
-    s.ft8BandFilter  = FT8_BAND_ALL;
-    s.ft8ModeFt4     = false;   // default to FT8
-    s.issFreqSstv    = 437.550f;
-    s.issFreqAprs    = 145.825f;
-    s.issFreqRptIn   = 145.990f;
-    s.issFreqRptOut  = 437.800f;
     strlcpy(s.adguardHost, ADGUARD_DEFAULT_HOST, sizeof(s.adguardHost));
     s.adguardPort = ADGUARD_DEFAULT_PORT;
     s.adguardUser[0] = '\0';
@@ -220,8 +188,6 @@ void settingsLoad() {
     strlcpy(g_settings.trackerSymbol, doc["sym"]   | "%5EGSPC",          sizeof(g_settings.trackerSymbol));
     strlcpy(g_settings.trackerName,   doc["sname"] | "S&P 500",          sizeof(g_settings.trackerName));
     g_settings.trackerRangeYears =    doc["range"] | 4;
-    strlcpy(g_settings.callsign,    doc["call"]   | "M0KGO", sizeof(g_settings.callsign));
-    g_settings.modeFilter =          doc["modes"]    | (int)SPOT_MODE_ALL;
     g_settings.issJumpEnabled =      doc["issJump"]   | true;
     g_settings.issLedEnabled  =      doc["issLed"]    | true;
     g_settings.lightningLedEnabled =  doc["ltngLed"]  | true;
@@ -230,12 +196,6 @@ void settingsLoad() {
     g_settings.brightness     = (uint8_t)(doc["bright"] | 200);
     g_settings.useCelsius     =      doc["celsius"]  | true;
     g_settings.useKm          =      doc["useKm"]    | false;
-    g_settings.ft8BandFilter  = (uint16_t)(doc["ft8bands"] | FT8_BAND_ALL);
-    g_settings.ft8ModeFt4     = doc["ft8ft4"] | false;
-    g_settings.issFreqSstv    = doc["fSstv"]   | 437.550;
-    g_settings.issFreqAprs    = doc["fAprs"]   | 145.825;
-    g_settings.issFreqRptIn   = doc["fRptIn"]  | 145.990;
-    g_settings.issFreqRptOut  = doc["fRptOut"] | 437.800;
     strlcpy(g_settings.adguardHost, doc["agh"] | ADGUARD_DEFAULT_HOST, sizeof(g_settings.adguardHost));
     g_settings.adguardPort = doc["agp"] | ADGUARD_DEFAULT_PORT;
     strlcpy(g_settings.adguardUser, doc["agu"] | "", sizeof(g_settings.adguardUser));
@@ -287,8 +247,6 @@ void settingsSave() {
     doc["sym"]    = g_settings.trackerSymbol;
     doc["sname"]  = g_settings.trackerName;
     doc["range"]  = g_settings.trackerRangeYears;
-    doc["call"]   = g_settings.callsign;
-    doc["modes"]   = g_settings.modeFilter;
     doc["issJump"] = g_settings.issJumpEnabled;
     doc["issLed"]  = g_settings.issLedEnabled;
     doc["ltngLed"] = g_settings.lightningLedEnabled;
@@ -297,12 +255,6 @@ void settingsSave() {
     doc["bright"]  = g_settings.brightness;
     doc["celsius"] = g_settings.useCelsius;
     doc["useKm"]   = g_settings.useKm;
-    doc["ft8bands"] = g_settings.ft8BandFilter;
-    doc["ft8ft4"]   = g_settings.ft8ModeFt4;
-    doc["fSstv"]   = g_settings.issFreqSstv;
-    doc["fAprs"]   = g_settings.issFreqAprs;
-    doc["fRptIn"]  = g_settings.issFreqRptIn;
-    doc["fRptOut"] = g_settings.issFreqRptOut;
     doc["agh"] = g_settings.adguardHost;
     doc["agp"] = g_settings.adguardPort;
     doc["agu"] = g_settings.adguardUser;
