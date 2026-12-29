@@ -1745,7 +1745,7 @@ static bool calendarConsume(HTTPClient& http, void* opaque) {
         if (!start[0] || !title[0]) continue;
         int year = 0, month = 0, day = 0, hour = 0, minute = 0;
         if (sscanf(start, "%4d-%2d-%2d", &year, &month, &day) != 3 ||
-            month < 1 || month > 12 || day < 1 || day > 31) continue;
+            year < 2020 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) continue;
         CalendarEvent& out = next.events[next.count];
         if (start[10] == 'T' &&
             sscanf(start + 11, "%2d:%2d", &hour, &minute) == 2 &&
