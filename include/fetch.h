@@ -17,6 +17,8 @@ void fetchBBCNews();
 void fetchAppleNews();
 /** @brief Fetch the configured stock symbol's price + history into g_tracker. */
 void fetchTracker();
+/** @brief Fetch DAX and Deutsche Telekom daily quotes into g_finance. */
+void fetchFinance();
 /** @brief Fetch the ISS position, ground track, and next pass into g_iss. */
 void fetchISS();
 /** @brief Fetch AdGuard Home DNS statistics into g_adguard. */
