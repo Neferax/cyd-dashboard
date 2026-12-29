@@ -102,15 +102,6 @@
 #define API_ISS       "http://api.open-notify.org/iss-now.json"
 #define ADGUARD_DEFAULT_HOST "192.168.178.133"
 #define ADGUARD_DEFAULT_PORT 80
-// plain HTTP — dxlite.g7vjr.org does not serve HTTPS
-// noft8=1 suppresses FT4/FT8 clutter so phone/CW/data spots dominate
-// %s is replaced with the sender callsign at runtime.
-// lastSeconds=900 = 15-minute window (correct parameter; NOT lastDuration).
-// rronly=1 omits the large <activeReceiver> section — reception reports only.
-// NOTE: http:// does NOT work — the server redirects to https:// and the plain
-//       HTTP path in httpGet() cannot follow an HTTP→HTTPS redirect.
-// 1st %s = 4-char Maidenhead grid (e.g. IO92); 2nd %s = mode filter ("FT8"/"FT4").
-// Returns what local stations are hearing in the selected FTx mode.
 // ─── Screen IDs ───────────────────────────────────────────────────────────────
 #define NUM_SCREENS  15
 
