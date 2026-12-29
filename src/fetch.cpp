@@ -1569,15 +1569,24 @@ struct FinanceCtx {
     float* closes;
     int closeCount;
     size_t total;
+    float regularPrice;
+    float previousClose;
 };
 
 /** @brief Stream the daily close array from a Yahoo Finance chart response. */
 static bool financeConsume(HTTPClient& http, void* ctx) {
     FinanceCtx& st = *(FinanceCtx*)ctx;
     WiFiClient* stream = http.getStreamPtr();
-    static const char NEEDLE[] = "\"close\":[";
-    const int needleLen = 9;
-    int matchPos = 0;
+    static const char CLOSE_NEEDLE[] = "\"close\":[";
+    static const char PRICE_NEEDLE[] = "\"regularMarketPrice\":";
+    static const char PREV_NEEDLE[] = "\"chartPreviousClose\":";
+    const int closeLen = 9;
+    const int priceLen = sizeof(PRICE_NEEDLE) - 1;
+    const int prevLen = sizeof(PREV_NEEDLE) - 1;
+    int closePos = 0, pricePos = 0, prevPos = 0;
+    int valueTarget = 0; // 1 = regularMarketPrice, 2 = chartPreviousClose
+    char valueBuf[24];
+    int valueLen = 0;
     bool inArray = false, done = false;
     char numBuf[20];
     int numLen = 0;
@@ -1596,10 +1605,43 @@ static bool financeConsume(HTTPClient& http, void* ctx) {
         for (size_t i = 0; i < n && !done; i++) {
             char ch = (char)cbuf[i];
             if (!inArray) {
-                if (ch == NEEDLE[matchPos]) {
-                    if (++matchPos == needleLen) { inArray = true; matchPos = 0; }
-                } else {
-                    matchPos = (ch == NEEDLE[0]) ? 1 : 0;
+                if (valueTarget) {
+                    if ((ch >= '0' && ch <= '9') || ch == '.' || ch == '-') {
+                        if (valueLen < (int)sizeof(valueBuf) - 1)
+                            valueBuf[valueLen++] = ch;
+                    } else {
+                        valueBuf[valueLen] = '\0';
+                        float v = valueLen ? atof(valueBuf) : 0.0f;
+                        if (valueTarget == 1) st.regularPrice = v;
+                        else if (valueTarget == 2) st.previousClose = v;
+                        valueTarget = 0;
+                        valueLen = 0;
+                    }
+                }
+                if (!valueTarget) {
+                    if (ch == PRICE_NEEDLE[pricePos]) {
+                        if (++pricePos == priceLen) {
+                            valueTarget = 1; valueLen = 0;
+                            pricePos = 0; prevPos = 0;
+                        }
+                    } else pricePos = (ch == PRICE_NEEDLE[0]) ? 1 : 0;
+
+                    if (!valueTarget) {
+                        if (ch == PREV_NEEDLE[prevPos]) {
+                            if (++prevPos == prevLen) {
+                                valueTarget = 2; valueLen = 0;
+                                prevPos = 0; pricePos = 0;
+                            }
+                        } else prevPos = (ch == PREV_NEEDLE[0]) ? 1 : 0;
+                    }
+                }
+                if (!valueTarget) {
+                    if (ch == CLOSE_NEEDLE[closePos]) {
+                        if (++closePos == closeLen) {
+                            inArray = true;
+                            closePos = 0;
+                        }
+                    } else closePos = (ch == CLOSE_NEEDLE[0]) ? 1 : 0;
                 }
             } else if ((ch >= '0' && ch <= '9') || ch == '.') {
                 if (numLen < 18) numBuf[numLen++] = ch;
@@ -1632,7 +1674,7 @@ static bool fetchFinanceQuote(const char* ticker, FinanceQuote& quote) {
              "https://query1.finance.yahoo.com/v8/finance/chart/%s?interval=1d&range=1mo",
              ticker);
     float closes[FINANCE_POINTS];
-    FinanceCtx ctx = { closes, 0, 0 };
+    FinanceCtx ctx = { closes, 0, 0, 0.0f, 0.0f };
     bool fetched = httpStream(url, financeConsume, &ctx, "finance", 2,
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -1644,9 +1686,10 @@ static bool fetchFinanceQuote(const char* ticker, FinanceQuote& quote) {
 
     FinanceQuote next;
     next.valid = true;
-    next.price = closes[ctx.closeCount - 1];
-    next.change = closes[ctx.closeCount - 1] - closes[ctx.closeCount - 2];
-    next.changePct = next.change / closes[ctx.closeCount - 2] * 100.0f;
+    next.price = ctx.regularPrice > 0.0f ? ctx.regularPrice : closes[ctx.closeCount - 1];
+    float referenceClose = ctx.previousClose > 0.0f ? ctx.previousClose : closes[ctx.closeCount - 2];
+    next.change = next.price - referenceClose;
+    next.changePct = next.change / referenceClose * 100.0f;
     next.histCount = (uint8_t)min(ctx.closeCount, FINANCE_POINTS);
     for (int i = 0; i < next.histCount; i++)
         next.history[i] = closes[ctx.closeCount - next.histCount + i];
