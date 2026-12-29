@@ -6,7 +6,7 @@ See [History.txt](History.txt) for the upstream version history.
 
 ## Screens
 
-The customized build currently exposes these seven dashboard screens:
+The customized build currently exposes these eight dashboard screens:
 
 | Screen | Description | Data source | Refresh |
 |--------|-------------|-------------|---------|
@@ -16,6 +16,7 @@ The customized build currently exposes these seven dashboard screens:
 | **BBC News** | News headlines with thumbnail images | BBC RSS | 10 min |
 | **Apple/Tech News** | Technology headlines with thumbnails | MacRumors RSS | 10 min |
 | **Stocks Tracker** | Selectable stock or crypto chart | Yahoo Finance | 2 min |
+| **Finance** | DAX performance index and Deutsche Telekom (DTE) with daily close, daily change and mini chart | Yahoo Finance (`^GDAXI`, `DTE.DE`) | 2 min |
 | **AdGuard** | DNS query count, blocked requests, allowed requests and block percentage | AdGuard Home `/control/stats` | 30 s |
 
 The original amateur-radio screen IDs remain reserved internally for compatibility with existing settings files, but those screens are hidden from the on-device screen manager and disabled by default.
@@ -121,7 +122,7 @@ After any hardware change, go to **Settings > Touch Calibrate** on the device to
 
 The status bar sits at the top of every screen:
 
-- **Left** — current screen number/total and name, e.g. `3/7 ISS Tracker`
+- **Left** — current screen number/total and name, e.g. `3/8 ISS Tracker`
 - **Centre** — local time (`HH:MM`); tap to jump to the Clock screen
 - **Right** — four tap targets, evenly spaced:
   - ⏯ **Play/Pause** — toggle auto-advance
@@ -352,10 +353,11 @@ Open the on-device settings with the gear icon in the status bar:
 - **ISS Pass LED** — green LED indication during an ISS pass
 - **Lightning LED** — red LED indication for a weather alert
 - **Location** — Maidenhead locator used for weather, map and pass calculations; timezone is detected after saving
-- **Screens** — enable or disable the seven supported dashboard screens
+- **Screens** — enable or disable the eight supported dashboard screens
 - **Service** — screenshot and diagnostic/demo controls
 - **Startup LED** — blue LED while initial data is loading
 - **Stocks Tracker** — select a symbol and chart range
+- **Finance** — DAX and Deutsche Telekom daily market overview
 - **Temperature** — Celsius or Fahrenheit
 - **Timezone** — select manually or use location auto-detection
 - **Touch Calibrate** — recalibrate the resistive touchscreen
