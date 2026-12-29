@@ -243,6 +243,18 @@ void settingsLoad() {
     for (int i = 0; i < NUM_SCREENS && i < (int)en.size(); i++)
         g_settings.screenEnabled[i] = en[i].as<bool>();
 
+    // These screens belong to the original amateur-radio dashboard and are
+    // intentionally disabled in the customized build. Keep their enum slots
+    // for settings-file compatibility while the source cleanup is completed.
+    g_settings.screenEnabled[SCR_HF_NOW] = false;
+    g_settings.screenEnabled[SCR_PROPAGATION] = false;
+    g_settings.screenEnabled[SCR_PSKREPORTER] = false;
+    g_settings.screenEnabled[SCR_FT8SPOTS] = false;
+    g_settings.screenEnabled[SCR_DXSPOTS] = false;
+    g_settings.screenEnabled[SCR_POTASPOTS] = false;
+    g_settings.screenEnabled[SCR_SOTASPOTS] = false;
+    g_settings.screenEnabled[SCR_CONTESTS] = false;
+
     // Ensure at least one screen is always enabled
     bool any = false;
     for (int i = 0; i < NUM_SCREENS; i++) if (g_settings.screenEnabled[i]) { any = true; break; }
