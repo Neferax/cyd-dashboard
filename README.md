@@ -16,7 +16,7 @@ The customized build currently exposes these eight dashboard screens:
 | **BBC News** | News headlines with thumbnail images | BBC RSS | 10 min |
 | **Apple/Tech News** | Technology headlines with thumbnails | MacRumors RSS | 10 min |
 | **Stocks Tracker** | Selectable stock or crypto chart | Yahoo Finance | 2 min |
-| **Finance** | DAX performance index and Deutsche Telekom (DTE) with daily close, daily change and mini chart | Yahoo Finance (`^GDAXI`, `DTE.DE`) | 2 min |
+| **Finance** | DAX performance index and Deutsche Telekom (DTE) with market quote, daily change and one-month mini chart | Yahoo Finance (`^GDAXI`, `DTE.DE`) | 2 min |
 | **AdGuard** | DNS query count, blocked requests, allowed requests and block percentage | AdGuard Home `/control/stats` | 30 s |
 
 The original amateur-radio screen IDs remain reserved internally for compatibility with existing settings files, but those screens are hidden from the on-device screen manager and disabled by default.
@@ -441,7 +441,7 @@ success/failure return semantics.
 - **Weather and timezone lookup:** [Open-Meteo](https://open-meteo.com/)
 - **ISS position:** live position source and local orbital/pass calculations
 - **News:** BBC RSS and MacRumors RSS
-- **Stocks:** Yahoo Finance chart API
+- **Stocks and Finance:** Yahoo Finance chart API (`^GDAXI` and `DTE.DE` on the Finance page)
 - **AdGuard Home:** local `/control/stats` endpoint
 - **Thumbnails:** [wsrv.nl](https://wsrv.nl/) image proxy for resizing
 
