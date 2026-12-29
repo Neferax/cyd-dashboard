@@ -1778,14 +1778,6 @@ void fetchCalendar() {
         g_fetchState[FSRC_CALENDAR] = FS_FAIL;
         return;
     }
-    for (const char* p = g_settings.calendarKey; *p; ++p) {
-        if (!calendarKeyChar(*p)) {
-            LOG("[calendar] API key must contain only letters, digits, '-' or '_'\\n");
-            g_fetchState[FSRC_CALENDAR] = FS_FAIL;
-            return;
-        }
-    }
-
     char url[384];
     int n = snprintf(url, sizeof(url), "%s?key=%s",
                      g_settings.calendarUrl, g_settings.calendarKey);
@@ -1793,8 +1785,67 @@ void fetchCalendar() {
         g_fetchState[FSRC_CALENDAR] = FS_FAIL;
         return;
     }
+
+    bool fetched = false;
     CalendarCtx ctx = {};
-    if (!httpStream(url, calendarConsume, &ctx, "calendar", 2)) {
+    sslCtxRelease();
+    {
+        WiFiClientSecure tls;
+        sslDataRelease();
+        tls.setHandshakeTimeout(30);
+        tls.setTimeout(15000);
+        tls.setInsecure();
+        const uint32_t largest = heap_caps_get_largest_free_block(
+            MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        if (largest >= TLS_MIN_CONTIG) {
+            String currentUrl(url);
+            for (uint8_t redirect = 0; redirect <= 3; ++redirect) {
+                HTTPClient http;
+                if (!http.begin(tls, currentUrl)) {
+                    LOG("[calendar] HTTP begin failed\\n");
+                    break;
+                }
+                http.setTimeout(20000);
+                http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+                http.addHeader("User-Agent", "CYD-Dashboard/1.0 ESP32");
+                http.addHeader("Accept", "application/json");
+                http.addHeader("Connection", "close");
+                const int code = http.GET();
+                if (code == HTTP_CODE_OK) {
+                    fetched = calendarConsume(http, &ctx);
+                    drainAndEnd(http);
+                    break;
+                }
+                if (code == HTTP_CODE_MOVED_PERMANENTLY ||
+                    code == HTTP_CODE_FOUND ||
+                    code == HTTP_CODE_SEE_OTHER ||
+                    code == HTTP_CODE_TEMPORARY_REDIRECT ||
+                    code == HTTP_CODE_PERMANENT_REDIRECT) {
+                    String location = http.getLocation();
+                    http.end();
+                    // Apps Script's content redirect is expected on this exact
+                    // Google host. Never forward the API key to an arbitrary host.
+                    if (!location.startsWith("https://script.googleusercontent.com/")) {
+                        LOG("[calendar] rejected redirect target\\n");
+                        break;
+                    }
+                    if (redirect == 3) {
+                        LOG("[calendar] redirect limit exceeded\\n");
+                        break;
+                    }
+                    currentUrl = location;
+                    continue;
+                }
+                LOG("[calendar] HTTP status %d\\n", code);
+                http.end();
+                break;
+            }
+        } else {
+            LOG("[calendar] TLS skipped: contiguous heap too small (%u)\\n", largest);
+        }
+    }
+    sslAllReclaim();
+    if (!fetched) {
         g_fetchState[FSRC_CALENDAR] = FS_FAIL;
         return;
     }
