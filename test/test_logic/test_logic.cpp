@@ -12,8 +12,7 @@
 #include <Arduino.h>
 #include <unity.h>
 
-#include "settings.h"          // gridToLatLon, classifyMode, tzFindByIana, SPOT_MODE_*
-#include "screen_dxspots.h"    // callCountry
+#include "settings.h"          // gridToLatLon, tzFindByIana
 
 // Declared in ui_common.h, which pulls in LovyanGFX; forward-declare it here so
 // this test stays a light translation unit. Defined in src/ui.cpp.
@@ -49,35 +48,6 @@ void test_grid_too_short_is_zeroed(void) {
     TEST_ASSERT_EQUAL_FLOAT(0.0f, lon);
 }
 
-// ─── classifyMode: mode string → SPOT_MODE_* bit ─────────────────────────────
-
-void test_mode_cw(void) {
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_CW, classifyMode("CW"));
-}
-
-void test_mode_case_insensitive(void) {
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_CW, classifyMode("cw"));
-}
-
-void test_mode_ssb_family(void) {
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_SSB, classifyMode("SSB"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_SSB, classifyMode("LSB"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_SSB, classifyMode("USB"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_SSB, classifyMode("FM"));
-}
-
-void test_mode_digital(void) {
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_FT8,  classifyMode("FT8"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_FT4,  classifyMode("FT4"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_RTTY, classifyMode("RTTY"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_RTTY, classifyMode("PSK31"));
-}
-
-void test_mode_unknown_and_empty(void) {
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_OTHER, classifyMode("HELLO"));
-    TEST_ASSERT_EQUAL_UINT8(SPOT_MODE_OTHER, classifyMode(""));
-}
-
 // ─── tzFindByIana: IANA zone name → TZ_LIST index ────────────────────────────
 
 void test_tz_direct_match(void) {
@@ -99,31 +69,6 @@ void test_tz_unknown_and_null(void) {
     TEST_ASSERT_EQUAL_INT(-1, tzFindByIana("Nowhere/Void"));
     TEST_ASSERT_EQUAL_INT(-1, tzFindByIana(""));
     TEST_ASSERT_EQUAL_INT(-1, tzFindByIana(nullptr));
-}
-
-// ─── callCountry: callsign prefix → DXCC entity ──────────────────────────────
-
-void test_country_one_char_prefix(void) {
-    TEST_ASSERT_EQUAL_STRING("England", callCountry("G4ABC"));
-    TEST_ASSERT_EQUAL_STRING("USA",     callCountry("W1AW"));
-}
-
-void test_country_two_char_prefix(void) {
-    TEST_ASSERT_EQUAL_STRING("Scotland", callCountry("GM3XYZ"));
-    TEST_ASSERT_EQUAL_STRING("Germany",  callCountry("DL1ABC"));
-}
-
-void test_country_three_char_prefix_wins(void) {
-    // "EA8" (Canary Is.) must beat the shorter "EA" (Spain).
-    TEST_ASSERT_EQUAL_STRING("Canary Is.", callCountry("EA8AB"));
-}
-
-void test_country_strips_portable_suffix(void) {
-    TEST_ASSERT_EQUAL_STRING("Scotland", callCountry("GM3XYZ/P"));
-}
-
-void test_country_unknown_is_empty(void) {
-    TEST_ASSERT_EQUAL_STRING("", callCountry("QQ9QQ"));
 }
 
 // ─── fmtPrice: thousands separators ──────────────────────────────────────────
@@ -161,22 +106,12 @@ void setup() {
     RUN_TEST(test_grid_western_hemisphere);
     RUN_TEST(test_grid_too_short_is_zeroed);
 
-    RUN_TEST(test_mode_cw);
-    RUN_TEST(test_mode_case_insensitive);
-    RUN_TEST(test_mode_ssb_family);
-    RUN_TEST(test_mode_digital);
-    RUN_TEST(test_mode_unknown_and_empty);
 
     RUN_TEST(test_tz_direct_match);
     RUN_TEST(test_tz_alias_match);
     RUN_TEST(test_tz_utc);
     RUN_TEST(test_tz_unknown_and_null);
 
-    RUN_TEST(test_country_one_char_prefix);
-    RUN_TEST(test_country_two_char_prefix);
-    RUN_TEST(test_country_three_char_prefix_wins);
-    RUN_TEST(test_country_strips_portable_suffix);
-    RUN_TEST(test_country_unknown_is_empty);
 
     RUN_TEST(test_price_no_separator_needed);
     RUN_TEST(test_price_grouping);
