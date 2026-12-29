@@ -794,8 +794,8 @@ static void printDataStatus() {
         fsStr(fs[FSRC_POTA]),     potaN,
         fsStr(fs[FSRC_SOTA]),     sotaN,
         fsStr(fs[FSRC_CONTESTS]), cxN);
-    Serial.printf("[screens] psk:%-6s(%d)  ft8:%-6s(%d)\n",
-        fsStr(fs[FSRC_PSK]), pskN, fsStr(fs[FSRC_FT8]), ft8N);
+    Serial.printf("[screens] psk:%-6s(%d)  ft8:%-6s(%d)  adguard:%s\n",
+        fsStr(fs[FSRC_PSK]), pskN, fsStr(fs[FSRC_FT8]), ft8N, fsStr(fs[FSRC_ADGUARD]));
 }
 
 // ─── loop() ──────────────────────────────────────────────────────────────────
