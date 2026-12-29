@@ -74,7 +74,6 @@
 
 // Data refresh intervals (milliseconds)
 #define REFRESH_WEATHER_MS   600000UL   // 10 min
-#define REFRESH_SOLAR_MS     900000UL   // 15 min
 #define REFRESH_NEWS_MS      600000UL   // 10 min
 #define REFRESH_TRACKER_MS   120000UL   //  2 min
 #define REFRESH_ISS_MS        30000UL
@@ -97,7 +96,6 @@
 
 // API endpoints
 // ISS uses plain HTTP (api.open-notify.org has no HTTPS); everything else uses HTTPS.
-#define API_SOLAR     "https://www.hamqsl.com/solarxml.php"
 #define API_BBC_RSS   "https://feeds.bbci.co.uk/news/rss.xml"
 #define API_APPLE_RSS "https://feeds.macrumors.com/MacRumors-Main"
 #define API_TRACKER   "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1wk&range=4y"
