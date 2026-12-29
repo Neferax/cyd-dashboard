@@ -2,6 +2,7 @@
 #include "config.h"
 #include "settings.h"
 #include <HTTPClient.h>
+#include <PubSubClient.h>
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <WiFi.h>
@@ -1805,6 +1806,121 @@ void fetchCalendar() {
     LOG("[calendar] OK events=%u\\n", ctx.data.count);
 }
 
+// ─── Bambu A1 mini — read-only local MQTT telemetry ───────────────────────────
+static void bambuMqttCallback(char* topic, uint8_t* payload, unsigned int length) {
+    (void)topic;
+    JsonDocument doc;
+    if (deserializeJson(doc, payload, length)) return;
+    JsonObject print = doc["print"].as<JsonObject>();
+    if (print.isNull()) return;
+
+    xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+    BambuData& dst = g_bambu;
+    const char* state = print["gcode_state"] | "";
+    const char* job = print["subtask_name"] | "";
+    if (state[0]) strlcpy(dst.state, state, sizeof(dst.state));
+    if (job[0]) strlcpy(dst.job, job, sizeof(dst.job));
+    if (print["mc_percent"].is<int>()) {
+        int p = print["mc_percent"].as<int>();
+        dst.progress = (uint8_t)constrain(p, 0, 100);
+    }
+    if (print["mc_remaining_time"].is<int>())
+        dst.remainingMinutes = (uint16_t)constrain(print["mc_remaining_time"].as<int>(), 0, 65535);
+    if (!print["nozzle_temper"].isNull()) dst.nozzleTemp = print["nozzle_temper"].as<float>();
+    if (!print["nozzle_target_temper"].isNull()) dst.nozzleTarget = print["nozzle_target_temper"].as<float>();
+    if (!print["bed_temper"].isNull()) dst.bedTemp = print["bed_temper"].as<float>();
+    if (!print["bed_target_temper"].isNull()) dst.bedTarget = print["bed_target_temper"].as<float>();
+
+    JsonArray units = print["ams"]["ams"].as<JsonArray>();
+    if (!units.isNull() && units.size()) {
+        JsonArray trays = units[0]["tray"].as<JsonArray>();
+        if (!trays.isNull()) {
+            for (uint8_t i = 0; i < BAMBU_TRAYS; ++i) {
+                if (i >= trays.size()) {
+                    dst.trays[i] = BambuTray{};
+                    continue;
+                }
+                JsonObject tray = trays[i];
+                BambuTray& out = dst.trays[i];
+                const char* material = tray["tray_type"] | "";
+                const char* color = tray["tray_color"] | "";
+                if (material[0]) strlcpy(out.material, material, sizeof(out.material));
+                if (color[0]) strlcpy(out.color, color, sizeof(out.color));
+                if (!tray["remain"].isNull())
+                    out.remain = (uint8_t)constrain(tray["remain"].as<int>(), 0, 100);
+                out.valid = material[0] || color[0] || !tray["remain"].isNull();
+            }
+        }
+    }
+    dst.valid = true;
+    dst.connected = true;
+    dst.lastSuccessMs = millis();
+    xSemaphoreGive(g_dataMutex);
+}
+
+void fetchBambu() {
+    g_fetchState[FSRC_BAMBU] = FS_ACTIVE;
+    if (!g_settings.bambuHost[0] || !g_settings.bambuSerial[0] ||
+        !g_settings.bambuAccessCode[0]) {
+        g_fetchState[FSRC_BAMBU] = FS_FAIL;
+        return;
+    }
+    char reportTopic[64], requestTopic[64], clientId[32];
+    snprintf(reportTopic, sizeof(reportTopic), "device/%s/report", g_settings.bambuSerial);
+    snprintf(requestTopic, sizeof(requestTopic), "device/%s/request", g_settings.bambuSerial);
+    snprintf(clientId, sizeof(clientId), "cyd-%06X", (unsigned)(ESP.getEfuseMac() & 0xFFFFFF));
+
+    bool connected = false;
+    bool gotReport = false;
+    sslCtxRelease();
+    {
+        WiFiClientSecure tls;
+        tls.setInsecure(); // Bambu LAN broker uses a printer-local self-signed certificate.
+        tls.setHandshakeTimeout(30);
+        tls.setTimeout(8000);
+        PubSubClient mqtt(tls);
+        mqtt.setServer(g_settings.bambuHost, 8883);
+        mqtt.setKeepAlive(15);
+        mqtt.setSocketTimeout(5);
+        mqtt.setCallback(bambuMqttCallback);
+        if (!mqtt.setBufferSize(8192)) {
+            LOG("[bambu] MQTT buffer allocation failed\\n");
+        } else {
+            sslDataRelease();
+            if (mqtt.connect(clientId, "bblp", g_settings.bambuAccessCode)) {
+                connected = true;
+                if (mqtt.subscribe(reportTopic, 0)) {
+                    const char* pushall = "{\"pushing\":{\"sequence_id\":\"0\",\"command\":\"pushall\"}}";
+                    mqtt.publish(requestTopic, pushall);
+                    const uint32_t started = millis();
+                    while (millis() - started < 6500) {
+                        if (!mqtt.loop()) break;
+                        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+                        gotReport = g_bambu.valid && g_bambu.lastSuccessMs >= started;
+                        xSemaphoreGive(g_dataMutex);
+                        if (gotReport && millis() - started > 1200) break;
+                        vTaskDelay(pdMS_TO_TICKS(40));
+                    }
+                }
+                mqtt.disconnect();
+            } else {
+                LOG("[bambu] MQTT connect failed state=%d\\n", mqtt.state());
+            }
+        }
+    }
+    sslAllReclaim();
+    xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+    g_bambu.connected = connected && gotReport;
+    xSemaphoreGive(g_dataMutex);
+    if (gotReport) {
+        g_fetchState[FSRC_BAMBU] = FS_OK;
+        LOG("[bambu] local status received\\n");
+    } else {
+        g_fetchState[FSRC_BAMBU] = FS_FAIL;
+        LOG("[bambu] no status report received\\n");
+    }
+}
+
 // ─── ISS position + orbit track ───────────────────────────────────────────────
 // api.open-notify.org  (plain HTTP, ~130-byte JSON response)
 // {"iss_position": {"longitude": "-12.34", "latitude": "45.67"}, ...}
@@ -2200,11 +2316,11 @@ void fetchTask(void* param) {
 
     bool weatherOk = false;
     bool newsOk = false, stockOk = false;
-    bool issOk = false, adguardOk = false, financeOk = false, calendarOk = false;
+    bool issOk = false, adguardOk = false, financeOk = false, calendarOk = false, bambuOk = false;
 
     // ── Boot fetch ────────────────────────────────────────────────────────────
     fetchBBCNews(); fetchAppleNews(); fetchTracker();
-    fetchWeather(); fetchISS(); fetchAdGuard(); fetchFinance(); fetchCalendar();
+    fetchWeather(); fetchISS(); fetchAdGuard(); fetchFinance(); fetchCalendar(); fetchBambu();
 
     xSemaphoreTake(g_dataMutex, portMAX_DELAY);
     newsOk    = g_bbcNews.valid;
@@ -2214,6 +2330,7 @@ void fetchTask(void* param) {
     adguardOk = g_adguard.valid && g_adguard.running;
     financeOk = g_finance.dax.valid && g_finance.telekom.valid;
     calendarOk = g_calendar.valid;
+    bambuOk = g_bambu.valid && g_bambu.connected;
     xSemaphoreGive(g_dataMutex);
 
     unsigned long lastNews    = millis();
@@ -2223,6 +2340,7 @@ void fetchTask(void* param) {
     unsigned long lastAdGuard = millis();
     unsigned long lastFinance = millis();
     unsigned long lastCalendar = millis();
+    unsigned long lastBambu = millis();
 
     for (;;) {
         unsigned long now = millis();
@@ -2266,6 +2384,13 @@ void fetchTask(void* param) {
             financeOk = g_finance.dax.valid && g_finance.telekom.valid;
             xSemaphoreGive(g_dataMutex);
             lastFinance = millis();
+        }
+        if (now - lastBambu >= (bambuOk ? 60000UL : 90000UL)) {
+            fetchBambu();
+            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+            bambuOk = g_bambu.valid && g_bambu.connected;
+            xSemaphoreGive(g_dataMutex);
+            lastBambu = millis();
         }
         if (now - lastCalendar >= (calendarOk ? 600000UL : 90000UL)) {
             fetchCalendar();
