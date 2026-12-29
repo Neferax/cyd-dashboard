@@ -428,18 +428,11 @@ success/failure return semantics.
 
 ## Data Sources
 
-All data is fetched from free, public APIs with no API keys required:
-
-- **Weather & timezone lookup:** [Open-Meteo](https://open-meteo.com/)
-- **Solar/HF:** [HamQSL](https://www.hamqsl.com/)
-- **ISS position:** [Open Notify](http://open-notify.org/)
-- **DX Spots:** [DXLite by G7VJR](http://dxlite.g7vjr.org/)
-- **POTA:** [Parks on the Air API](https://pota.app/)
-- **SOTA:** [SOTA API](https://www.sota.org.uk/)
-- **Contests:** [WA7BNM Contest Calendar](https://www.contestcalendar.com/)
-- **PSK Reporter:** [PSK Reporter](https://pskreporter.info/)
-- **News:** BBC RSS, MacRumors RSS
+- **Weather and timezone lookup:** [Open-Meteo](https://open-meteo.com/)
+- **ISS position:** live position source and local orbital/pass calculations
+- **News:** BBC RSS and MacRumors RSS
 - **Stocks:** Yahoo Finance chart API
+- **AdGuard Home:** local `/control/stats` endpoint
 - **Thumbnails:** [wsrv.nl](https://wsrv.nl/) image proxy for resizing
 
 ## Licence
