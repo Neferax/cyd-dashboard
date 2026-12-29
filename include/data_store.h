@@ -71,6 +71,20 @@ struct FinanceData {
 };
 extern FinanceData g_finance;
 
+// ─── Family calendar ─────────────────────────────────────────────────────────
+#define CALENDAR_EVENTS 7
+struct CalendarEvent {
+    char when[16];       // "DD.MM HH:MM" or "DD.MM GANZ"
+    char title[64];
+};
+struct CalendarData {
+    bool valid = false;
+    uint8_t count = 0;
+    uint32_t lastSuccessMs = 0;
+    CalendarEvent events[CALENDAR_EVENTS];
+};
+extern CalendarData g_calendar;
+
 // ─── ISS position + upcoming orbit track ─────────────────────────────────────
 /** @brief ISS position, predicted ground track, next-pass details, and orbital
  *         propagation parameters for the Grey Line screen (g_iss). */
@@ -153,6 +167,7 @@ enum FetchSrc : uint8_t {
     FSRC_TRACKER,
     FSRC_ADGUARD,
     FSRC_FINANCE,
+    FSRC_CALENDAR,
     FSRC_COUNT
 };
 
