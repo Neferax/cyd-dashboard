@@ -4,8 +4,8 @@
 // ─── Version ─────────────────────────────────────────────────────────────────
 #define VERSION_MAJOR  1
 #define VERSION_MINOR  18
-#define VERSION_PATCH  35
-#define VERSION_STR    "1.18.035"
+#define VERSION_PATCH  36
+#define VERSION_STR    "1.18.036"
 
 // ─── Onboard RGB LED ──────────────────────────────────────────────────────────
 // CYD (ESP32-2432S028R) has a common-anode RGB LED: driving a pin LOW lights
@@ -95,7 +95,7 @@
 #define ADGUARD_DEFAULT_HOST "192.168.178.133"
 #define ADGUARD_DEFAULT_PORT 80
 // ─── Screen IDs ───────────────────────────────────────────────────────────────
-#define NUM_SCREENS  16
+#define NUM_SCREENS  17
 
 /** @brief Identifiers for each dashboard screen, in auto-cycle order. Values
  *         index g_settings.screenEnabled[] and drive the uiDraw() dispatch. */
@@ -116,4 +116,5 @@ enum ScreenID : uint8_t {
     SCR_TRACKER,
     SCR_ADGUARD,
     SCR_FINANCE,
+    SCR_CALENDAR,
 };
