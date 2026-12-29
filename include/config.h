@@ -77,7 +77,8 @@
 #define REFRESH_SOLAR_MS     900000UL   // 15 min
 #define REFRESH_NEWS_MS      600000UL   // 10 min
 #define REFRESH_TRACKER_MS   120000UL   //  2 min
-#define REFRESH_ISS_MS        30000UL   // 30 s  (ISS orbits in ~92 min)
+#define REFRESH_ISS_MS        30000UL
+#define REFRESH_ADGUARD_MS    30000UL   // 30 s  (ISS orbits in ~92 min)
 #define REFRESH_DXSPOTS_MS    60000UL   // 60 s
 #define REFRESH_POTASPOTS_MS  60000UL   // 60 s
 #define REFRESH_SOTASPOTS_MS  60000UL   // 60 s
@@ -101,6 +102,8 @@
 #define API_APPLE_RSS "https://feeds.macrumors.com/MacRumors-Main"
 #define API_TRACKER   "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1wk&range=4y"
 #define API_ISS       "http://api.open-notify.org/iss-now.json"
+#define ADGUARD_DEFAULT_HOST "192.168.178.133"
+#define ADGUARD_DEFAULT_PORT 80
 // plain HTTP — dxlite.g7vjr.org does not serve HTTPS
 // noft8=1 suppresses FT4/FT8 clutter so phone/CW/data spots dominate
 #define API_DXSPOTS     "http://dxlite.g7vjr.org/?xml=1&noft8=1&limit=50"
@@ -117,7 +120,7 @@
 // Returns what local stations are hearing in the selected FTx mode.
 #define API_FT8SPOTS    "https://retrieve.pskreporter.info/query?receiverGrid=%s&lastSeconds=900&rronly=1&mode=%s"
 // ─── Screen IDs ───────────────────────────────────────────────────────────────
-#define NUM_SCREENS  14
+#define NUM_SCREENS  15
 
 /** @brief Identifiers for each dashboard screen, in auto-cycle order. Values
  *         index g_settings.screenEnabled[] and drive the uiDraw() dispatch. */
@@ -136,4 +139,5 @@ enum ScreenID : uint8_t {
     SCR_BBC,
     SCR_APPLE,
     SCR_TRACKER,
+    SCR_ADGUARD,
 };
