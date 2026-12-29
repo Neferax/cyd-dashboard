@@ -237,6 +237,16 @@ Windows: `%USERPROFILE%\.platformio\penv\Scripts\pio.exe`.)
 The first build compiles all of ESP-IDF and takes roughly 15–20 minutes.
 Later builds are ~10 seconds.
 
+### Prebuilt Windows flash bundle
+
+Every successful GitHub Actions build publishes a ready-to-flash artifact. Open
+[Actions](https://github.com/Neferax/cyd-dashboard/actions), select the latest
+successful **CYD firmware build**, and download its
+`cyd-dashboard-esp32dev-…` artifact. Extract the ZIP, then run
+`flash_windows.bat COMx` (replace `COMx` with the board's actual port).
+The script installs esptool if needed and flashes the bootloader, partition
+table and firmware.
+
 ### Uploading WiFi credentials via SPIFFS (optional)
 
 ```bash
