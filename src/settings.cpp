@@ -151,6 +151,14 @@ static void applyDefaults(AppSettings& s) {
     strlcpy(s.tz,          TZ_LONDON,          sizeof(s.tz));
     strlcpy(s.tzName,      "London (GMT/BST)", sizeof(s.tzName));
     for (int i = 0; i < NUM_SCREENS; i++) s.screenEnabled[i] = true;
+    s.screenEnabled[SCR_HF_NOW] = false;
+    s.screenEnabled[SCR_PROPAGATION] = false;
+    s.screenEnabled[SCR_PSKREPORTER] = false;
+    s.screenEnabled[SCR_FT8SPOTS] = false;
+    s.screenEnabled[SCR_DXSPOTS] = false;
+    s.screenEnabled[SCR_POTASPOTS] = false;
+    s.screenEnabled[SCR_SOTASPOTS] = false;
+    s.screenEnabled[SCR_CONTESTS] = false;
     strlcpy(s.trackerSymbol, "%5EGSPC",        sizeof(s.trackerSymbol));
     strlcpy(s.trackerName,   "S&P 500",        sizeof(s.trackerName));
     s.trackerRangeYears = 4;
