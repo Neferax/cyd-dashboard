@@ -3066,6 +3066,97 @@ void fetchFT8Spots() {
     xSemaphoreGive(g_dataMutex);
 }
 
+// ─── AdGuard Home DNS statistics ───────────────────────────────────────────────
+static bool adguardReadCounter(JsonVariantConst value, uint32_t& out) {
+    if (value.is<uint32_t>() || value.is<int>()) {
+        int64_t n = value.is<int>() ? (int64_t)value.as<int>()
+                                    : (int64_t)value.as<uint32_t>();
+        if (n < 0 || (uint64_t)n > UINT32_MAX) return false;
+        out = (uint32_t)n;
+        return true;
+    }
+    if (value.is<const char*>()) {
+        const char* raw = value.as<const char*>();
+        if (!raw || !*raw) return false;
+        char* end = nullptr;
+        unsigned long n = strtoul(raw, &end, 10);
+        if (end == raw || *end || n > UINT32_MAX) return false;
+        out = (uint32_t)n;
+        return true;
+    }
+    return false;
+}
+
+/** @brief Fetch AdGuard Home counters from /control/stats. */
+void fetchAdGuard() {
+    g_fetchState[FSRC_ADGUARD] = FS_ACTIVE;
+    char url[128];
+    snprintf(url, sizeof(url), "http://%s:%u/control/stats",
+             g_settings.adguardHost, (unsigned)g_settings.adguardPort);
+
+    HTTPClient http;
+    WiFiClient client;
+    http.setTimeout(5000);
+    if (!http.begin(client, url)) {
+        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+        g_adguard.running = false;
+        g_adguard.httpCode = -100;
+        xSemaphoreGive(g_dataMutex);
+        g_fetchState[FSRC_ADGUARD] = FS_FAIL;
+        LOG("[adguard] begin failed: %s\n", url);
+        return;
+    }
+    if (g_settings.adguardUser[0])
+        http.setAuthorization(g_settings.adguardUser, g_settings.adguardPassword);
+
+    int code = http.GET();
+    if (code != HTTP_CODE_OK) {
+        http.end();
+        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+        g_adguard.running = false;
+        g_adguard.httpCode = code;
+        xSemaphoreGive(g_dataMutex);
+        g_fetchState[FSRC_ADGUARD] = FS_FAIL;
+        LOG("[adguard] HTTP %d from %s\n", code, url);
+        return;
+    }
+
+    String body = http.getString();
+    http.end();
+    JsonDocument doc;
+    DeserializationError err = deserializeJson(doc, body);
+    uint32_t total = 0, blocked = 0;
+    bool valid = !err &&
+        adguardReadCounter(doc["num_dns_queries"], total) &&
+        adguardReadCounter(doc["num_blocked_filtering"], blocked) &&
+        blocked <= total;
+    if (!valid) {
+        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+        g_adguard.running = false;
+        g_adguard.httpCode = -161;
+        xSemaphoreGive(g_dataMutex);
+        g_fetchState[FSRC_ADGUARD] = FS_FAIL;
+        LOG("[adguard] invalid stats response (json=%s)\n", err ? err.c_str() : "schema");
+        return;
+    }
+
+    AdGuardData next;
+    next.valid = true;
+    next.running = true;
+    next.totalQueries = total;
+    next.blockedQueries = blocked;
+    next.allowedQueries = total - blocked;
+    next.blockedPercent = total ? (100.0f * (float)blocked / (float)total) : 0.0f;
+    next.lastSuccessMs = millis();
+    next.httpCode = code;
+    xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+    g_adguard = next;
+    xSemaphoreGive(g_dataMutex);
+    g_fetchState[FSRC_ADGUARD] = FS_OK;
+    LOG("[adguard] OK total=%lu blocked=%lu (%.1f%%)\n",
+        (unsigned long)total, (unsigned long)blocked, next.blockedPercent);
+}
+
 // ─── Background fetch task (core 1) ──────────────────────────────────────────
 /** @brief Background fetch FreeRTOS task entry point (see fetch.h).
  *
@@ -3100,10 +3191,12 @@ void fetchTask(void* param) {
     bool potaOk    = false, sotaOk     = false;
     bool contestOk = false, pskOk      = false;
     bool ft8Ok     = false;
+    bool adguardOk = false;
 
     // ── Boot fetch ────────────────────────────────────────────────────────────
     fetchBBCNews();   fetchAppleNews();   fetchTracker();
     fetchWeather();   fetchSolar();       fetchISS();
+    fetchAdGuard();
     fetchDXSpots();   fetchPOTASpots();
     // fetchPSKReporter() / fetchFT8Spots() deferred to task loop: each successful
     // pskreporter.info connection leaves a 16 KB orphan TCP receive buffer ~30 s
@@ -3130,6 +3223,7 @@ void fetchTask(void* param) {
     contestOk = g_contests.valid;
     pskOk     = g_pskData.valid;
     ft8Ok     = g_ft8Spots.valid;
+    adguardOk = g_adguard.valid && g_adguard.running;
     xSemaphoreGive(g_dataMutex);
 
     unsigned long lastNews    = millis();
@@ -3143,6 +3237,7 @@ void fetchTask(void* param) {
     unsigned long lastContest = millis();
     unsigned long lastPSK     = millis();
     unsigned long lastFT8     = millis();
+    unsigned long lastAdGuard = millis();
 
     for (;;) {
         unsigned long now = millis();
@@ -3179,6 +3274,13 @@ void fetchTask(void* param) {
             solarOk = g_solar.valid;
             xSemaphoreGive(g_dataMutex);
             lastSolar = millis();
+        }
+        if (now - lastAdGuard >= (adguardOk ? REFRESH_ADGUARD_MS : 30000UL)) {
+            fetchAdGuard();
+            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+            adguardOk = g_adguard.valid && g_adguard.running;
+            xSemaphoreGive(g_dataMutex);
+            lastAdGuard = millis();
         }
         if (now - lastISS >= (issOk ? REFRESH_ISS_MS : 30000UL)) {
             fetchISS();
