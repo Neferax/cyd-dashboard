@@ -85,6 +85,30 @@ struct CalendarData {
 };
 extern CalendarData g_calendar;
 
+// ─── Bambu Lab A1 mini + AMS Lite ────────────────────────────────────────────
+#define BAMBU_TRAYS 4
+struct BambuTray {
+    char material[16] = {};
+    char color[9] = {};
+    uint8_t remain = 0;
+    bool valid = false;
+};
+struct BambuData {
+    bool valid = false;
+    bool connected = false;
+    char state[16] = {};
+    char job[64] = {};
+    uint8_t progress = 0;
+    uint16_t remainingMinutes = 0;
+    float nozzleTemp = 0.0f;
+    float nozzleTarget = 0.0f;
+    float bedTemp = 0.0f;
+    float bedTarget = 0.0f;
+    uint32_t lastSuccessMs = 0;
+    BambuTray trays[BAMBU_TRAYS];
+};
+extern BambuData g_bambu;
+
 // ─── ISS position + upcoming orbit track ─────────────────────────────────────
 /** @brief ISS position, predicted ground track, next-pass details, and orbital
  *         propagation parameters for the Grey Line screen (g_iss). */
@@ -168,6 +192,7 @@ enum FetchSrc : uint8_t {
     FSRC_ADGUARD,
     FSRC_FINANCE,
     FSRC_CALENDAR,
+    FSRC_BAMBU,
     FSRC_COUNT
 };
 
@@ -179,5 +204,6 @@ extern NewsData         g_bbcNews;
 extern NewsData         g_appleNews;
 extern TrackerData      g_tracker;
 extern FinanceData      g_finance;
+extern BambuData        g_bambu;
 extern ISSData          g_iss;
 extern SemaphoreHandle_t g_dataMutex;
