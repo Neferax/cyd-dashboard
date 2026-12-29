@@ -644,6 +644,7 @@ void setup() {
     }
 
     Serial.printf("[wifi] %s\n", WiFi.localIP().toString().c_str());
+    calendarConfigBegin();
     splash("WiFi OK", "Syncing time...");
 
     // Apply saved timezone (uses POSIX TZ string from settings)
