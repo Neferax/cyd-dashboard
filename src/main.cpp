@@ -15,6 +15,7 @@
 #include "screen_greyline.h"
 #include "screen_weather.h"
 #include "screen_bbc.h"
+#include "screen_bambu.h"
 #include "screen_apple.h"
 #include "service.h"
 #include "calendar_config.h"
@@ -31,6 +32,7 @@ ISSData           g_iss;
 AdGuardData       g_adguard;
 FinanceData       g_finance;
 CalendarData      g_calendar;
+BambuData         g_bambu;
 TzLookupResult    g_tzLookup = {};
 volatile bool     g_tzLookupReq = false;
 volatile float    g_tzLookupLat = 0.0f;
@@ -697,6 +699,7 @@ static const char* screenName(int id) {
         case SCR_ADGUARD:     return "ADGUARD";
         case SCR_FINANCE:     return "FINANCE";
         case SCR_CALENDAR:    return "CALENDAR";
+        case SCR_BAMBU:       return "BAMBU";
         default:              return "?";
     }
 }
