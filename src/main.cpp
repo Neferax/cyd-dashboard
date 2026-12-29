@@ -28,6 +28,7 @@ NewsData          g_appleNews;
 TrackerData       g_tracker;
 ISSData           g_iss;
 AdGuardData       g_adguard;
+FinanceData       g_finance;
 TzLookupResult    g_tzLookup = {};
 volatile bool     g_tzLookupReq = false;
 volatile float    g_tzLookupLat = 0.0f;
@@ -691,6 +692,7 @@ static const char* screenName(int id) {
         case SCR_APPLE:       return "APPLE_NEWS";
         case SCR_TRACKER:     return "TRACKER";
         case SCR_ADGUARD:     return "ADGUARD";
+        case SCR_FINANCE:     return "FINANCE";
         default:              return "?";
     }
 }
