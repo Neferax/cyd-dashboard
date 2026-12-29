@@ -21,6 +21,8 @@ void fetchAppleNews();
 void fetchTracker();
 /** @brief Fetch the ISS position, ground track, and next pass into g_iss. */
 void fetchISS();
+/** @brief Fetch AdGuard Home DNS statistics into g_adguard. */
+void fetchAdGuard();
 /** @brief Fetch recent DX cluster spots into g_dxSpots. */
 void fetchDXSpots();
 /** @brief Fetch recent POTA activator spots into g_potaSpots. */
