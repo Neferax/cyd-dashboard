@@ -78,14 +78,6 @@
 #define REFRESH_TRACKER_MS   120000UL   //  2 min
 #define REFRESH_ISS_MS        30000UL
 #define REFRESH_ADGUARD_MS    30000UL   // 30 s  (ISS orbits in ~92 min)
-#define REFRESH_DXSPOTS_MS    60000UL   // 60 s
-#define REFRESH_POTASPOTS_MS  60000UL   // 60 s
-#define REFRESH_SOTASPOTS_MS  60000UL   // 60 s
-#define REFRESH_CONTESTS_MS 3600000UL   // 60 min
-// PSK and FT8 both hit retrieve.pskreporter.info, which rate-limits the retrieve
-// API (~once per 5 min); polling each every 2 min got us blocked with HTTP 503.
-#define REFRESH_PSK_MS       300000UL   //  5 min (PSK Reporter rate limit)
-#define REFRESH_FT8_MS       300000UL   //  5 min (PSK Reporter rate limit)
 
 // ─── Network ──────────────────────────────────────────────────────────────────
 #define WIFI_AP_NAME  "CYD-Dashboard"
