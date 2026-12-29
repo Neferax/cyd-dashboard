@@ -7,19 +7,11 @@
 extern int getWiFiBars();
 #include "screen_clock.h"
 #include "screen_weather.h"
-#include "screen_hf_now.h"
-#include "screen_propagation.h"
 #include "screen_greyline.h"
-#include "screen_pskreporter.h"
-#include "screen_ft8spots.h"
 #include "screen_bbc.h"
 #include "screen_apple.h"
 #include "screen_tracker.h"
 #include "screen_adguard.h"
-#include "screen_dxspots.h"
-#include "screen_pota.h"
-#include "screen_sota.h"
-#include "screen_contests.h"
 #include "screen_settings.h"
 #include "settings.h"
 #include "fonts/ui_fonts.h"
@@ -166,26 +158,23 @@ void drawLoader(const char* msg) {
 static const char* SCREEN_LABELS[NUM_SCREENS] = {
     "Clock",
     "Weather",
-    "HF Conditions",
-    "Propagation",
+    "Reserved",
+    "Reserved",
     "ISS Tracker",
-    "PSK Reporter",
-    "FT8 Spots",   // dynamic — see screenLabel() (FT8/FT4 per settings)
-    "DX Spots",
-    "POTA Spots",
-    "SOTA Spots",
-    "Contests",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
     "BBC News",
     "Apple News",
     "Tracker",
     "AdGuard",
 };
 
-/** @brief The display label for a screen. Usually SCREEN_LABELS[id], but the
- *         FTx Spots screen's label tracks the FT8/FT4 mode setting. */
+/** @brief Return the fixed display label for a supported or reserved screen slot. */
 static const char* screenLabel(int id) {
-    if (id == SCR_FT8SPOTS) return ft8ScreenTitle();
-    return SCREEN_LABELS[id];
+    return (id >= 0 && id < NUM_SCREENS) ? SCREEN_LABELS[id] : "?";
 }
 
 // Status bar button X positions — shared with touch handler via getStatusBarLayout()
@@ -607,19 +596,11 @@ void uiDraw(int screenID, bool autoPlay, bool paused, bool inSettings) {
         switch ((ScreenID)screenID) {
             case SCR_CLOCK:       drawScreenClock();       break;
             case SCR_WEATHER:     drawScreenWeather();     break;
-            case SCR_HF_NOW:      drawScreenHFNow();       break;
-            case SCR_PROPAGATION: drawScreenPropagation(); break;
             case SCR_GREYLINE:      drawScreenGreyLine();      break;
-            case SCR_PSKREPORTER:  drawScreenPSKReporter();  break;
-            case SCR_FT8SPOTS:     drawScreenFT8Spots();     break;
             case SCR_BBC:         drawScreenBBC();         break;
             case SCR_APPLE:       drawScreenApple();       break;
             case SCR_TRACKER:     drawScreenTracker();     break;
             case SCR_ADGUARD:     drawScreenAdGuard();     break;
-            case SCR_DXSPOTS:     drawScreenDXSpots();     break;
-            case SCR_POTASPOTS:   drawScreenPOTA();        break;
-            case SCR_SOTASPOTS:   drawScreenSOTA();        break;
-            case SCR_CONTESTS:    drawScreenContests();    break;
         }
     }
 
