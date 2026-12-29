@@ -1718,6 +1718,93 @@ void fetchFinance() {
     g_fetchState[FSRC_FINANCE] = (daxOk && telekomOk) ? FS_OK : FS_FAIL;
 }
 
+// ─── Family calendar — Google Apps Script JSON endpoint ───────────────────────
+struct CalendarCtx { CalendarData data; };
+
+static bool calendarConsume(HTTPClient& http, void* opaque) {
+    CalendarCtx& ctx = *static_cast<CalendarCtx*>(opaque);
+    JsonDocument doc;
+    DeserializationError err = deserializeJson(doc, *http.getStreamPtr());
+    if (err) {
+        LOG("[calendar] JSON parse failed: %s\\n", err.c_str());
+        return false;
+    }
+    if (doc["error"].is<const char*>()) {
+        LOG("[calendar] endpoint returned an error\\n");
+        return false;
+    }
+    JsonArray events = doc["events"].as<JsonArray>();
+    if (events.isNull()) return false;
+
+    CalendarData next;
+    next.valid = true;
+    for (JsonObject event : events) {
+        if (next.count >= CALENDAR_EVENTS) break;
+        const char* start = event["start"] | "";
+        const char* title = event["title"] | "";
+        if (!start[0] || !title[0]) continue;
+        int year = 0, month = 0, day = 0, hour = 0, minute = 0;
+        if (sscanf(start, "%4d-%2d-%2d", &year, &month, &day) != 3 ||
+            month < 1 || month > 12 || day < 1 || day > 31) continue;
+        CalendarEvent& out = next.events[next.count];
+        if (start[10] == 'T' &&
+            sscanf(start + 11, "%2d:%2d", &hour, &minute) == 2 &&
+            hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+            snprintf(out.when, sizeof(out.when), "%02d.%02d %02d:%02d",
+                     day, month, hour, minute);
+        } else {
+            snprintf(out.when, sizeof(out.when), "%02d.%02d GANZ", day, month);
+        }
+        strlcpy(out.title, title, sizeof(out.title));
+        ++next.count;
+    }
+    ctx.data = next;
+    return true;
+}
+
+static bool calendarKeyChar(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '-' || c == '_';
+}
+
+void fetchCalendar() {
+    g_fetchState[FSRC_CALENDAR] = FS_ACTIVE;
+    if (!g_settings.calendarUrl[0] || !g_settings.calendarKey[0]) {
+        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+        g_calendar.valid = false;
+        g_calendar.count = 0;
+        xSemaphoreGive(g_dataMutex);
+        g_fetchState[FSRC_CALENDAR] = FS_FAIL;
+        return;
+    }
+    for (const char* p = g_settings.calendarKey; *p; ++p) {
+        if (!calendarKeyChar(*p)) {
+            LOG("[calendar] API key must contain only letters, digits, '-' or '_'\\n");
+            g_fetchState[FSRC_CALENDAR] = FS_FAIL;
+            return;
+        }
+    }
+
+    char url[384];
+    int n = snprintf(url, sizeof(url), "%s?key=%s",
+                     g_settings.calendarUrl, g_settings.calendarKey);
+    if (n <= 0 || (size_t)n >= sizeof(url)) {
+        g_fetchState[FSRC_CALENDAR] = FS_FAIL;
+        return;
+    }
+    CalendarCtx ctx = {};
+    if (!httpStream(url, calendarConsume, &ctx, "calendar", 2)) {
+        g_fetchState[FSRC_CALENDAR] = FS_FAIL;
+        return;
+    }
+    ctx.data.lastSuccessMs = millis();
+    xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+    g_calendar = ctx.data;
+    xSemaphoreGive(g_dataMutex);
+    g_fetchState[FSRC_CALENDAR] = FS_OK;
+    LOG("[calendar] OK events=%u\\n", ctx.data.count);
+}
+
 // ─── ISS position + orbit track ───────────────────────────────────────────────
 // api.open-notify.org  (plain HTTP, ~130-byte JSON response)
 // {"iss_position": {"longitude": "-12.34", "latitude": "45.67"}, ...}
@@ -2113,11 +2200,11 @@ void fetchTask(void* param) {
 
     bool weatherOk = false;
     bool newsOk = false, stockOk = false;
-    bool issOk = false, adguardOk = false, financeOk = false;
+    bool issOk = false, adguardOk = false, financeOk = false, calendarOk = false;
 
     // ── Boot fetch ────────────────────────────────────────────────────────────
     fetchBBCNews(); fetchAppleNews(); fetchTracker();
-    fetchWeather(); fetchISS(); fetchAdGuard(); fetchFinance();
+    fetchWeather(); fetchISS(); fetchAdGuard(); fetchFinance(); fetchCalendar();
 
     xSemaphoreTake(g_dataMutex, portMAX_DELAY);
     newsOk    = g_bbcNews.valid;
@@ -2126,6 +2213,7 @@ void fetchTask(void* param) {
     issOk     = g_iss.valid;
     adguardOk = g_adguard.valid && g_adguard.running;
     financeOk = g_finance.dax.valid && g_finance.telekom.valid;
+    calendarOk = g_calendar.valid;
     xSemaphoreGive(g_dataMutex);
 
     unsigned long lastNews    = millis();
@@ -2134,6 +2222,7 @@ void fetchTask(void* param) {
     unsigned long lastISS     = millis();
     unsigned long lastAdGuard = millis();
     unsigned long lastFinance = millis();
+    unsigned long lastCalendar = millis();
 
     for (;;) {
         unsigned long now = millis();
@@ -2177,6 +2266,13 @@ void fetchTask(void* param) {
             financeOk = g_finance.dax.valid && g_finance.telekom.valid;
             xSemaphoreGive(g_dataMutex);
             lastFinance = millis();
+        }
+        if (now - lastCalendar >= (calendarOk ? 600000UL : 90000UL)) {
+            fetchCalendar();
+            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+            calendarOk = g_calendar.valid;
+            xSemaphoreGive(g_dataMutex);
+            lastCalendar = millis();
         }
         if (now - lastISS >= (issOk ? REFRESH_ISS_MS : 30000UL)) {
             fetchISS();
