@@ -4,7 +4,6 @@
 #include "ui.h"
 #include "config.h"
 #include "data_store.h"
-#include "screen_ft8spots.h"
 #include "service.h"
 #include <cstring>
 #include "fonts/ui_fonts.h"
@@ -16,13 +15,9 @@ enum SettingsPage : uint8_t {
     PAGE_TIMEZONE,
     PAGE_SCREENS,
     PAGE_TRACKER,
-    PAGE_CALLSIGN,
-    PAGE_MODES,
     PAGE_CALIBRATE,
     PAGE_TZ_DETECT,
     PAGE_BRIGHTNESS,
-    PAGE_ISSFREQ,        // list of the 4 ISS frequencies
-    PAGE_ISSFREQ_EDIT,   // digit-spinner editor for one frequency
     PAGE_SERVICE,        // screenshot + fake toggles (for documentation)
 };
 
@@ -31,10 +26,7 @@ static int          g_menuScroll  = 0;      // menu first-visible row
 static int          g_tzScroll    = 0;      // timezone list first-visible row
 static int          g_scrScroll   = 0;      // screens list first-visible row
 static char         g_editGrid[8];          // working copy for location editor
-static char         g_editCall[14];         // working copy for callsign editor
 static bool         g_tzApplied   = false;  // true once an arrived tz-lookup result has been saved
-static int          g_editFreqSel = 0;      // which ISS frequency is being edited (0-3)
-static uint8_t      g_editDigits[6];         // working digits DDD.DDD for the freq editor
 
 // ─── Timezone display order — alphabetical, decoupled from TZ_LIST's own
 // index order (which TZ_ALIASES and tzFindByIana() depend on staying fixed) ──
@@ -629,77 +621,6 @@ static void drawTracker() {
     }
 }
 
-// ─── PAGE_CALLSIGN ────────────────────────────────────────────────────────────
-// Reuses the same 6-column ▲/char/▼ layout as the location editor.
-// Characters cycle through: space, A-Z, 0-9, / (38 options total).
-// The callsign is stored upper-case; trailing spaces are stripped on DONE.
-/** @brief Draw the Callsign sub-page: a per-character spinner editor for the
- *         amateur callsign used by PSK Reporter and FT8 Spots. */
-static void drawCallsign() {
-    drawSubHeader("CALLSIGN");
-
-    // ▲ buttons
-    for (int i = 0; i < 6; i++) {
-        int bx = i * LOC_COL_W + (LOC_COL_W - 36) / 2;
-        spr.fillRoundRect(bx, LOC_UP_Y, 36, LOC_BTN_H, 3, C(COL_PANEL));
-        spr.drawRoundRect(bx, LOC_UP_Y, 36, LOC_BTN_H, 3, C(COL_BORDER));
-        spr.setFont(UI_FONT_12);
-        spr.setTextColor(C(COL_GREY_L));
-        spr.setCursor(bx + 13, LOC_UP_Y + 8);
-        spr.print("^");
-    }
-
-    // Characters
-    for (int i = 0; i < 6; i++) {
-        char ch[2] = { g_editCall[i] ? g_editCall[i] : ' ', 0 };
-        spr.setFont(UI_FONT_24);
-        int cw = spr.textWidth(ch);
-        spr.setTextColor(C(COL_WHITE));
-        spr.setCursor(i * LOC_COL_W + (LOC_COL_W - cw) / 2, LOC_CHAR_Y + 4);
-        spr.print(ch);
-    }
-
-    // ▼ buttons
-    for (int i = 0; i < 6; i++) {
-        int bx = i * LOC_COL_W + (LOC_COL_W - 36) / 2;
-        spr.fillRoundRect(bx, LOC_DN_Y, 36, LOC_BTN_H, 3, C(COL_PANEL));
-        spr.drawRoundRect(bx, LOC_DN_Y, 36, LOC_BTN_H, 3, C(COL_BORDER));
-        spr.setFont(UI_FONT_12);
-        spr.setTextColor(C(COL_GREY_L));
-        spr.setCursor(bx + 13, LOC_DN_Y + 8);
-        spr.print("v");
-    }
-
-    // Help hint
-    spr.setFont(UI_FONT_9);
-    spr.setTextColor(C(COL_GREY));
-    spr.setCursor(8, LOC_INFO_Y);
-    spr.print("Tap ^ / v to change each letter");
-    spr.drawFastHLine(8, LOC_INFO_Y + 14, SCREEN_W - 16, C(COL_BORDER));
-
-    // DONE button
-    drawBtn((SCREEN_W - 110) / 2, LOC_DONE_Y, 110, 28,
-            COL_ORANGE_D, COL_ORANGE, COL_WHITE, "DONE");
-}
-
-// Cycle a callsign character: space → A-Z → 0-9 → / → space
-/**
- * @brief Cycle one character of the callsign editor through its allowed set.
- * @param cs   Callsign working buffer (modified in place).
- * @param pos  Index of the character to change.
- * @param dir  +1 for the next allowed character, -1 for the previous.
- */
-static void cycleCallChar(char* cs, int pos, int dir) {
-    // Charset: ' '(0), A-Z(1-26), 0-9(27-36), '/'(37) — 38 entries
-    static const char CALL_CHARS[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/";
-    const int N = (int)(sizeof(CALL_CHARS) - 1);
-    char c = cs[pos] ? cs[pos] : ' ';
-    int idx = 0;
-    for (int i = 0; i < N; i++) if (CALL_CHARS[i] == c) { idx = i; break; }
-    idx = (idx + dir % N + N) % N;
-    cs[pos] = CALL_CHARS[idx];
-}
-
 // ─── PAGE_BRIGHTNESS ─────────────────────────────────────────────────────────
 /** @brief Draw the Brightness sub-page: a live backlight-level slider with a
  *         preview swatch. */
@@ -771,167 +692,6 @@ static void drawBrightness() {
     int hw = spr.textWidth(hint);
     spr.setCursor((SCREEN_W - hw) / 2, PBY + PBH + 10);
     spr.print(hint);
-}
-
-// ─── PAGE_MODES ──────────────────────────────────────────────────────────────
-static const int MODE_NROWS = 6;
-static const uint8_t MODE_BITS[MODE_NROWS] = {
-    SPOT_MODE_CW, SPOT_MODE_SSB, SPOT_MODE_FT8, SPOT_MODE_FT4, SPOT_MODE_RTTY, SPOT_MODE_OTHER
-};
-static const char* MODE_NAMES[MODE_NROWS] = {
-    "CW", "Voice (SSB/FM/AM)", "FT8", "FT4", "Digital (RTTY/PSK)", "Other"
-};
-
-/** @brief Draw the Mode Filter sub-page: per-mode (CW/SSB/FT8/…) enable toggles
- *         applied to the spot screens. */
-static void drawModes() {
-    drawSubHeader("MODE FILTER");
-
-    static const int ROW_H = 28;
-    for (int i = 0; i < MODE_NROWS; i++) {
-        int ry = BODY_Y + i * ROW_H;
-        spr.drawFastHLine(0, ry, SCREEN_W, C(COL_BORDER));
-        spr.setFont(UI_FONT_9);
-        spr.setTextColor(C(COL_GREY_L));
-        spr.setCursor(14, ry + 9);
-        spr.print(MODE_NAMES[i]);
-
-        bool en = g_settings.modeFilter & MODE_BITS[i];
-        drawBtn(SCREEN_W - 58, ry + 5, 52, 18,
-                en ? 0x0A280AUL : 0x280A0AUL,
-                en ? COL_GREEN  : COL_RED,
-                en ? COL_GREEN  : COL_RED,
-                en ? "ON" : "OFF");
-    }
-    spr.drawFastHLine(0, BODY_Y + MODE_NROWS * ROW_H, SCREEN_W, C(COL_BORDER));
-}
-
-// ─── PAGE_ISSFREQ / PAGE_ISSFREQ_EDIT ────────────────────────────────────────
-static const int    ISSFREQ_ROW_H = 30;
-static const char*  ISSFREQ_LABEL[4] = {
-    "SSTV", "APRS", "Repeater In", "Repeater Out"
-};
-/**
- * @brief Get a pointer to the settings field for one ISS frequency slot.
- * @param i  Slot index: 0=SSTV, 1=APRS, 2=Repeater In, 3=Repeater Out (default).
- * @return Pointer to the corresponding g_settings float field.
- */
-static float* issFreqPtr(int i) {
-    switch (i) {
-        case 0:  return &g_settings.issFreqSstv;
-        case 1:  return &g_settings.issFreqAprs;
-        case 2:  return &g_settings.issFreqRptIn;
-        default: return &g_settings.issFreqRptOut;
-    }
-}
-
-/**
- * @brief Load a MHz value into the 6 working digits (DDD.DDD, kHz resolution).
- * @param mhz  Frequency in MHz; clamped to the 000.000–999.999 range.
- */
-static void freqLoadDigits(float mhz) {
-    long kHz = lroundf(mhz * 1000.0f);
-    if (kHz < 0)      kHz = 0;
-    if (kHz > 999999) kHz = 999999;
-    g_editDigits[0] = (kHz / 100000) % 10;
-    g_editDigits[1] = (kHz / 10000)  % 10;
-    g_editDigits[2] = (kHz / 1000)   % 10;
-    g_editDigits[3] = (kHz / 100)    % 10;
-    g_editDigits[4] = (kHz / 10)     % 10;
-    g_editDigits[5] =  kHz           % 10;
-}
-/** @brief Assemble the 6 working digits back into a MHz value.
- *  @return The edited frequency in MHz (kHz resolution). */
-static float freqFromDigits() {
-    long kHz = g_editDigits[0] * 100000L + g_editDigits[1] * 10000L + g_editDigits[2] * 1000L
-             + g_editDigits[3] * 100L    + g_editDigits[4] * 10L    + g_editDigits[5];
-    return kHz / 1000.0f;
-}
-
-/** @brief Draw the ISS Frequencies sub-page: the four configured downlink/uplink
- *         frequencies, each tappable to open the digit editor. */
-static void drawIssFreq() {
-    drawSubHeader("ISS FREQUENCIES");
-    for (int i = 0; i < 4; i++) {
-        int ry = BODY_Y + i * ISSFREQ_ROW_H;
-        spr.drawFastHLine(0, ry, SCREEN_W, C(COL_BORDER));
-        spr.setFont(UI_FONT_12);
-        spr.setTextColor(C(COL_GREY_L));
-        spr.setCursor(14, ry + 10);
-        spr.print(ISSFREQ_LABEL[i]);
-
-        char vb[16];
-        snprintf(vb, sizeof(vb), "%.3f MHz", *issFreqPtr(i));
-        int vw = spr.textWidth(vb);
-        spr.setTextColor(C(COL_ORANGE));
-        spr.setCursor(SCREEN_W - vw - 24, ry + 10);
-        spr.print(vb);
-        spr.setTextColor(C(COL_GREY));
-        spr.setCursor(SCREEN_W - 16, ry + 10);
-        spr.print(">");
-    }
-    spr.drawFastHLine(0, BODY_Y + 4 * ISSFREQ_ROW_H, SCREEN_W, C(COL_BORDER));
-
-    spr.setFont(UI_FONT_9);
-    spr.setTextColor(C(COL_GREY));
-    spr.setCursor(14, BODY_Y + 4 * ISSFREQ_ROW_H + 12);
-    spr.print("Tap a frequency to edit");
-}
-
-/** @brief Draw the ISS-frequency digit editor: six per-digit up/down spinners
- *         (DDD.DDD MHz) for the selected frequency slot. */
-static void drawIssFreqEdit() {
-    drawSubHeader(ISSFREQ_LABEL[g_editFreqSel]);
-
-    // ▲ buttons (reusing the LOCATION page's 6-column spinner geometry)
-    for (int i = 0; i < 6; i++) {
-        int bx = i * LOC_COL_W + (LOC_COL_W - 36) / 2;
-        spr.fillRoundRect(bx, LOC_UP_Y, 36, LOC_BTN_H, 3, C(COL_PANEL));
-        spr.drawRoundRect(bx, LOC_UP_Y, 36, LOC_BTN_H, 3, C(COL_BORDER));
-        spr.setFont(UI_FONT_12);
-        spr.setTextColor(C(COL_GREY_L));
-        spr.setCursor(bx + 13, LOC_UP_Y + 8);
-        spr.print("^");
-    }
-
-    // Digits DDD.DDD
-    for (int i = 0; i < 6; i++) {
-        char ch[2] = { (char)('0' + g_editDigits[i]), 0 };
-        spr.setFont(UI_FONT_24);
-        int cw = spr.textWidth(ch);
-        spr.setTextColor(C(COL_WHITE));
-        spr.setCursor(i * LOC_COL_W + (LOC_COL_W - cw) / 2, LOC_CHAR_Y + 4);
-        spr.print(ch);
-    }
-    // Decimal point in the gap between the 3rd and 4th digit
-    spr.setFont(UI_FONT_24);
-    spr.setTextColor(C(COL_ORANGE));
-    spr.setCursor(3 * LOC_COL_W - 6, LOC_CHAR_Y + 4);
-    spr.print(".");
-
-    // ▼ buttons
-    for (int i = 0; i < 6; i++) {
-        int bx = i * LOC_COL_W + (LOC_COL_W - 36) / 2;
-        spr.fillRoundRect(bx, LOC_DN_Y, 36, LOC_BTN_H, 3, C(COL_PANEL));
-        spr.drawRoundRect(bx, LOC_DN_Y, 36, LOC_BTN_H, 3, C(COL_BORDER));
-        spr.setFont(UI_FONT_12);
-        spr.setTextColor(C(COL_GREY_L));
-        spr.setCursor(bx + 13, LOC_DN_Y + 8);
-        spr.print("v");
-    }
-
-    // Resulting value + unit
-    spr.setFont(UI_FONT_9);
-    spr.setTextColor(C(COL_GREY));
-    char vb[20];
-    snprintf(vb, sizeof(vb), "%.3f MHz", freqFromDigits());
-    int vw = spr.textWidth(vb);
-    spr.setCursor((SCREEN_W - vw) / 2, LOC_INFO_Y);
-    spr.print(vb);
-    spr.drawFastHLine(8, LOC_INFO_Y + 14, SCREEN_W - 16, C(COL_BORDER));
-
-    drawBtn((SCREEN_W - 110) / 2, LOC_DONE_Y, 110, 28,
-            COL_ORANGE_D, COL_ORANGE, COL_WHITE, "DONE");
 }
 
 // ─── PAGE_SERVICE ─────────────────────────────────────────────────────────────
@@ -1094,12 +854,8 @@ void drawScreenSettings() {
         case PAGE_TIMEZONE:   drawTimezone();  break;
         case PAGE_SCREENS:    drawScreens();   break;
         case PAGE_TRACKER:    drawTracker();   break;
-        case PAGE_CALLSIGN:   drawCallsign();  break;
-        case PAGE_MODES:       drawModes();       break;
         case PAGE_TZ_DETECT:   drawTzDetect();   break;
         case PAGE_BRIGHTNESS:  drawBrightness(); break;
-        case PAGE_ISSFREQ:      drawIssFreq();     break;
-        case PAGE_ISSFREQ_EDIT: drawIssFreqEdit(); break;
         case PAGE_SERVICE:      drawService();     break;
         default: break;
     }
@@ -1112,13 +868,6 @@ void settingsEnter() {
     g_page     = PAGE_MENU;
     g_scrScroll = 0;
     strlcpy(g_editGrid, g_settings.grid, sizeof(g_editGrid));
-
-    // Pad callsign to 6 chars with spaces for the picker
-    memset(g_editCall, ' ', 6);
-    g_editCall[6] = '\0';
-    int clen = (int)strlen(g_settings.callsign);
-    if (clen > 6) clen = 6;
-    for (int i = 0; i < clen; i++) g_editCall[i] = g_settings.callsign[i];
 
     // Scroll to current timezone (position in the alphabetically-sorted list)
     ensureTzOrder();
@@ -1403,39 +1152,6 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
         break;
     }
 
-    // ── CALLSIGN ──────────────────────────────────────────────────────────────
-    case PAGE_CALLSIGN:
-        if (isTap && sy < BODY_Y && sx < 40) {
-            g_page = PAGE_MENU;
-            break;
-        }
-        if (!isTap) break;
-        {
-            // DONE button
-            if (sy >= LOC_DONE_Y && sy < LOC_DONE_Y + 28) {
-                // Copy to settings, trimming trailing spaces
-                int last = 5;
-                while (last > 0 && g_editCall[last] == ' ') last--;
-                char trimmed[14] = {};
-                for (int i = 0; i <= last; i++) trimmed[i] = g_editCall[i];
-                trimmed[last + 1] = '\0';
-                strlcpy(g_settings.callsign, trimmed, sizeof(g_settings.callsign));
-                settingsSave();
-                g_page = PAGE_MENU;
-                break;
-            }
-            int col = sx / LOC_COL_W;
-            if (col < 0) col = 0;
-            if (col > 5) col = 5;
-            // ▲ row
-            if (sy >= LOC_UP_Y && sy < LOC_UP_Y + LOC_BTN_H)
-                cycleCallChar(g_editCall, col, +1);
-            // ▼ row
-            else if (sy >= LOC_DN_Y && sy < LOC_DN_Y + LOC_BTN_H)
-                cycleCallChar(g_editCall, col, -1);
-        }
-        break;
-
     // ── TRACKER ───────────────────────────────────────────────────────────────
     case PAGE_TRACKER:
         if (!isTap) break;
@@ -1458,19 +1174,6 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
             int col = sx * 5 / SCREEN_W;
             if (col >= 0 && col < 5) {
                 g_settings.trackerRangeYears = (uint8_t)(col + 1);
-                settingsSave();
-            }
-        }
-        break;
-
-    // ── MODES ────────────────────────────────────────────────────────────────
-    case PAGE_MODES:
-        if (!isTap) break;
-        if (sy < BODY_Y && sx < 40) { g_page = PAGE_MENU; break; }
-        {
-            int row = (sy - BODY_Y) / 28;
-            if (row >= 0 && row < MODE_NROWS && sx >= SCREEN_W - 58) {
-                g_settings.modeFilter ^= MODE_BITS[row];
                 settingsSave();
             }
         }
@@ -1502,42 +1205,6 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
                     pbx += PBW + 8;
                 }
             }
-        }
-        break;
-
-    // ── ISS FREQUENCIES (list) ──────────────────────────────────────────────────
-    case PAGE_ISSFREQ:
-        if (isTap && sy < BODY_Y && sx < 40) { g_page = PAGE_MENU; break; }
-        if (!isTap) break;
-        if (sy >= BODY_Y) {
-            int i = (sy - BODY_Y) / ISSFREQ_ROW_H;
-            if (i >= 0 && i < 4) {
-                g_editFreqSel = i;
-                freqLoadDigits(*issFreqPtr(i));
-                g_page = PAGE_ISSFREQ_EDIT;
-            }
-        }
-        break;
-
-    // ── ISS FREQUENCY EDITOR (digit spinner) ────────────────────────────────────
-    case PAGE_ISSFREQ_EDIT:
-        if (isTap && sy < BODY_Y && sx < 40) { g_page = PAGE_ISSFREQ; break; }  // back, discard
-        if (!isTap) break;
-        {
-            int col = sx / LOC_COL_W;
-            if (col < 0) col = 0;
-            if (col > 5) col = 5;
-
-            if (sy >= LOC_DONE_Y && sy < LOC_DONE_Y + 28) {
-                *issFreqPtr(g_editFreqSel) = freqFromDigits();
-                settingsSave();
-                g_page = PAGE_ISSFREQ;
-                break;
-            }
-            if (sy >= LOC_UP_Y && sy < LOC_UP_Y + LOC_BTN_H)
-                g_editDigits[col] = (uint8_t)((g_editDigits[col] + 1) % 10);
-            else if (sy >= LOC_DN_Y && sy < LOC_DN_Y + LOC_BTN_H)
-                g_editDigits[col] = (uint8_t)((g_editDigits[col] + 9) % 10);
         }
         break;
 
