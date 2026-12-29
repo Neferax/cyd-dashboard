@@ -5,6 +5,8 @@
 #include "config.h"
 #include "data_store.h"
 #include "service.h"
+#include "calendar_config.h"
+#include <WiFi.h>
 #include <cstring>
 #include "fonts/ui_fonts.h"
 
@@ -736,6 +738,13 @@ static void drawService() {
     spr.print("Hold the screen 3s to save a BMP screenshot to SD.");
     spr.setCursor(14, BODY_Y + 3 * SVC_ROW_H + 26);
     spr.print("Fakes reset on reboot.");
+    spr.setTextColor(C(COL_ORANGE));
+    spr.setCursor(14, BODY_Y + 3 * SVC_ROW_H + 42);
+    spr.print("Calendar setup: http://");
+    spr.print(WiFi.localIP().toString());
+    spr.setCursor(14, BODY_Y + 3 * SVC_ROW_H + 56);
+    spr.print("User: admin  Pass: ");
+    spr.print(calendarConfigPassword());
 }
 
 /**
