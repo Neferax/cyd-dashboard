@@ -55,6 +55,22 @@ struct TrackerData {
     uint8_t histCount = 0;
 };
 
+// ─── DAX + Deutsche Telekom finance overview ──────────────────────────────────
+#define FINANCE_POINTS 32
+struct FinanceQuote {
+    bool valid = false;
+    float price = 0.0f;
+    float change = 0.0f;
+    float changePct = 0.0f;
+    float history[FINANCE_POINTS] = {};
+    uint8_t histCount = 0;
+};
+struct FinanceData {
+    FinanceQuote dax;
+    FinanceQuote telekom;
+};
+extern FinanceData g_finance;
+
 // ─── ISS position + upcoming orbit track ─────────────────────────────────────
 /** @brief ISS position, predicted ground track, next-pass details, and orbital
  *         propagation parameters for the Grey Line screen (g_iss). */
@@ -136,6 +152,7 @@ enum FetchSrc : uint8_t {
     FSRC_APPLE,
     FSRC_TRACKER,
     FSRC_ADGUARD,
+    FSRC_FINANCE,
     FSRC_COUNT
 };
 
@@ -146,5 +163,6 @@ extern WeatherData      g_weather;
 extern NewsData         g_bbcNews;
 extern NewsData         g_appleNews;
 extern TrackerData      g_tracker;
+extern FinanceData      g_finance;
 extern ISSData          g_iss;
 extern SemaphoreHandle_t g_dataMutex;
