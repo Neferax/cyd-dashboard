@@ -28,29 +28,6 @@ struct WeatherData {
     uint8_t  dayCount  = 0;
 };
 
-// ─── Solar / HF propagation ───────────────────────────────────────────────────
-/** @brief Day/night HF condition for one amateur band within SolarData. */
-struct BandCond {
-    char band[5];       // "20m"
-    char day[12];       // "Good"
-    char night[12];     // "Fair"
-};
-
-/** @brief Solar indices + per-band HF conditions for the HF/Propagation screens
- *         (g_solar). */
-struct SolarData {
-    bool  valid        = false;
-    int   sfi          = 0;
-    int   aIndex       = 0;
-    int   kIndex       = 0;
-    char  xray[4]      = "?";
-    int   sunspots     = 0;
-    char  geoField[16] = "?";
-    char  signalNoise[16] = "?";
-    BandCond bands[7];
-    uint8_t  bandCount = 0;
-};
-
 // ─── News ─────────────────────────────────────────────────────────────────────
 /** @brief One news headline and its thumbnail URL. */
 struct NewsItem {
@@ -154,7 +131,6 @@ enum FetchState : uint8_t {
 /** @brief Index of each data source into the g_fetchState array. */
 enum FetchSrc : uint8_t {
     FSRC_WEATHER = 0,
-    FSRC_SOLAR,
     FSRC_ISS,
     FSRC_BBC,
     FSRC_APPLE,
@@ -167,7 +143,6 @@ extern volatile FetchState g_fetchState[FSRC_COUNT];
 
 // ─── Globals (defined in main.cpp) ───────────────────────────────────────────
 extern WeatherData      g_weather;
-extern SolarData        g_solar;
 extern NewsData         g_bbcNews;
 extern NewsData         g_appleNews;
 extern TrackerData      g_tracker;
