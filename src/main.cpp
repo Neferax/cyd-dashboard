@@ -12,10 +12,6 @@
 #include "ui.h"
 #include "settings.h"
 #include "screen_settings.h"
-#include "screen_pskreporter.h"
-#include "screen_ft8spots.h"
-#include "screen_contests.h"
-#include "screen_hf_now.h"
 #include "screen_greyline.h"
 #include "screen_weather.h"
 #include "screen_bbc.h"
@@ -106,17 +102,10 @@ int32_t touchCurrentY()  { return g_touchLastY; }
 
 // ─── Splash helper ────────────────────────────────────────────────────────────
 // All text uses proportional fonts (see fonts/ui_fonts.h); widths via tft.textWidth().
-// Layout (all y values assume callsign is present):
-//   y= 18  Callsign        — UI_FONT_40, orange
-//   y= 66  "CYD Dashboard" — UI_FONT_18, orange
-//   y= 90  Grid locator    — UI_FONT_12, grey
-//   y=112  line1           — UI_FONT_12, light grey
-//   y=128  line2           — UI_FONT_12, orange  (optional)
-// If no callsign is set the title/grid/lines drop back to the original positions.
 /**
  * @brief Draw the boot splash screen directly to the display (not the sprite).
  *
- * Shows the callsign, "CYD Dashboard", grid locator, and one or two status
+ * Shows the dashboard title, configured location grid, and one or two status
  * lines, plus the firmware version. Used during boot before the UI is running.
  * @param line1  Primary status line (e.g. "Connecting to WiFi...").
  * @param line2  Optional second status line; pass nullptr to omit.
@@ -124,18 +113,7 @@ int32_t touchCurrentY()  { return g_touchLastY; }
 static void splash(const char* line1, const char* line2 = nullptr) {
     tft.fillScreen(tft.color888(13, 13, 13));
 
-    bool hasCall = g_settings.callsign[0] != '\0';
-    int  yShift  = hasCall ? 0 : 6;   // nudge everything down when no callsign
-
-    // ── Callsign ──────────────────────────────────────────────────────────────
-    if (hasCall) {
-        tft.setFont(UI_FONT_40);
-        tft.setTextColor(tft.color888(0xFF, 0x6B, 0x00));
-        int cw = tft.textWidth(g_settings.callsign);
-        tft.setCursor((320 - cw) / 2, 18);
-        tft.print(g_settings.callsign);
-    }
-
+    const int yShift = 6;
     // ── "CYD Dashboard" subtitle ──────────────────────────────────────────────
     tft.setFont(UI_FONT_18);
     tft.setTextColor(tft.color888(0xFF, 0x6B, 0x00));
@@ -226,9 +204,6 @@ static int nextEnabledScreen(int from, int dir) {
  */
 static void goTo(int s, unsigned long pauseMs = 0) {
     if ((uint8_t)(s % NUM_SCREENS) != g_screen) {
-        pskClearSelection();
-        ft8ClearSelection();
-        contestClearSelection();
         hideTextPopup();
     }
     g_screen    = (uint8_t)(s % NUM_SCREENS);
@@ -403,18 +378,6 @@ static void handleTouch() {
                         if (g_autoPlay) g_lastCycle = millis();
                     }
                 }
-            } else if (g_screen == SCR_PSKREPORTER &&
-                       pskTouchUp(g_touchStartX, g_touchStartY)) {
-                g_pauseUntil = millis() + 10000UL;
-            } else if (g_screen == SCR_FT8SPOTS &&
-                       ft8TouchUp(g_touchStartX, g_touchStartY)) {
-                g_pauseUntil = millis() + 10000UL;
-            } else if (g_screen == SCR_CONTESTS &&
-                       contestTouchUp(g_touchStartX, g_touchStartY)) {
-                g_lastCycle = millis();
-            } else if (g_screen == SCR_HF_NOW &&
-                       hfNowTouchUp(g_touchStartX, g_touchStartY)) {
-                g_lastCycle = millis();
             } else if (g_screen == SCR_WEATHER &&
                        weatherTouchUp(g_touchStartX, g_touchStartY)) {
                 g_lastCycle = millis();
@@ -443,8 +406,8 @@ static void ledInit() {
 /**
  * @brief Whether every data source has completed its first fetch.
  *
- * Includes PSK/FT8, which the fetch task defers ~60 s into its loop. Latches
- * true once reached so it never reverts.
+ * Latches true once all configured data sources have completed their first
+ * fetch (success or failure), so it never reverts.
  * @return true once all FSRC_* states are FS_OK or FS_FAIL, else false.
  */
 static bool startupComplete() {
@@ -776,12 +739,6 @@ static void printDataStatus() {
     xSemaphoreTake(g_dataMutex, portMAX_DELAY);
     uint8_t bbcN  = g_bbcNews.count;
     uint8_t appN  = g_appleNews.count;
-    uint8_t dxN   = g_dxSpots.count;
-    uint8_t potaN = g_potaSpots.count;
-    uint8_t sotaN = g_sotaSpots.count;
-    uint8_t cxN   = g_contests.count;
-    uint8_t pskN  = g_pskData.count;
-    uint8_t ft8N  = g_ft8Spots.count;
     xSemaphoreGive(g_dataMutex);
 
     Serial.printf("[screens] weather:%-6s  solar:%-6s  iss:%-6s  tracker:%s\n",
@@ -789,13 +746,7 @@ static void printDataStatus() {
         fsStr(fs[FSRC_ISS]),     fsStr(fs[FSRC_TRACKER]));
     Serial.printf("[screens] bbc:%-6s(%d)  apple:%-6s(%d)\n",
         fsStr(fs[FSRC_BBC]), bbcN, fsStr(fs[FSRC_APPLE]), appN);
-    Serial.printf("[screens] dx:%-6s(%d)  pota:%-6s(%d)  sota:%-6s(%d)  contests:%-6s(%d)\n",
-        fsStr(fs[FSRC_DX]),       dxN,
-        fsStr(fs[FSRC_POTA]),     potaN,
-        fsStr(fs[FSRC_SOTA]),     sotaN,
-        fsStr(fs[FSRC_CONTESTS]), cxN);
-    Serial.printf("[screens] psk:%-6s(%d)  ft8:%-6s(%d)  adguard:%s\n",
-        fsStr(fs[FSRC_PSK]), pskN, fsStr(fs[FSRC_FT8]), ft8N, fsStr(fs[FSRC_ADGUARD]));
+    Serial.printf("[screens] adguard:%s\n", fsStr(fs[FSRC_ADGUARD]));
 }
 
 // ─── loop() ──────────────────────────────────────────────────────────────────
@@ -847,8 +798,6 @@ void loop() {
     if (!g_inSettings) {
         // Auto-cycle — skip disabled screens
         bool paused = (millis() < g_pauseUntil)
-                    || (g_screen == SCR_CONTESTS && contestHasSelection())
-                    || (g_screen == SCR_HF_NOW   && hfNowHasSelection())
                     || g_issPassActive
                     || textPopupVisible();   // keep the news screen up while reading
         unsigned long cycleMs = (g_screen == SCR_CLOCK) ? CYCLE_MS * 2 : CYCLE_MS;
