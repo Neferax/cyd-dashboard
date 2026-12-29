@@ -455,3 +455,10 @@ Released under the [MIT License](LICENSE).
 Die Kalender-Zugangsdaten werden nicht im Repository gespeichert. Nach dem Flashen findest du unter **Settings → Service** die lokale IP-Adresse sowie einen zufällig erzeugten Zugangscode. Öffne im Heimnetz `http://<CYD-IP>/`, melde dich mit Benutzername `admin` und dem angezeigten Code an und trage dort die Google-Apps-Script-Web-App-URL sowie den API-Schlüssel ein. Die Werte werden ausschließlich in der lokalen SPIFFS-Konfiguration des Geräts gespeichert.
 
 **Sicherheit:** Die Konfigurationsseite ist per HTTP Digest-Authentifizierung geschützt, aber HTTP selbst verschlüsselt die übertragenen Formulardaten nicht. Deshalb nur in einem vertrauenswürdigen privaten WLAN verwenden; nicht ins Internet weiterleiten oder per Portfreigabe veröffentlichen.
+
+
+### Bambu Lab A1 mini / AMS Lite
+
+Die Bambu-Seite liest den Drucker lokal und ausschließlich lesend über MQTT/TLS (Port 8883). Unter **Settings → Service** findest du die IP-Adresse und den zufälligen Portal-Zugangscode. Öffne `http://<CYD-IP>/`, melde dich mit `admin` und dem angezeigten Code an und hinterlege die Drucker-IP, Seriennummer und den achtstelligen LAN-Zugangscode. Für die Statusabfrage muss der Drucker im lokalen Netzwerk erreichbar sein und der LAN-Zugang aktiviert sein. Die Firmware sendet nur eine Statusabfrage (`pushall`); Drucksteuerung ist nicht implementiert.
+
+Die lokale MQTT-Verbindung nutzt derzeit TLS ohne Zertifikatsprüfung, weil der Drucker ein lokales selbstsigniertes Zertifikat bereitstellt. Das ist auf ein vertrauenswürdiges Heimnetz beschränkt; den MQTT-Port nicht ins Internet freigeben.
