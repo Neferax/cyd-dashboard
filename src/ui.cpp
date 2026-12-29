@@ -14,6 +14,7 @@ extern int getWiFiBars();
 #include "screen_adguard.h"
 #include "screen_finance.h"
 #include "screen_calendar.h"
+#include "screen_bambu.h"
 #include "screen_settings.h"
 #include "settings.h"
 #include "fonts/ui_fonts.h"
@@ -175,6 +176,7 @@ static const char* SCREEN_LABELS[NUM_SCREENS] = {
     "AdGuard",
     "Finance",
     "Kalender",
+    "Bambu A1 mini",
 };
 
 /** @brief Return the fixed display label for a supported or reserved screen slot. */
@@ -608,6 +610,7 @@ void uiDraw(int screenID, bool autoPlay, bool paused, bool inSettings) {
             case SCR_ADGUARD:     drawScreenAdGuard();     break;
             case SCR_FINANCE:     drawScreenFinance();     break;
             case SCR_CALENDAR:    drawScreenCalendar();    break;
+            case SCR_BAMBU:       drawScreenBambu();       break;
             default:              drawScreenClock();        break; // reserved legacy screen ID
         }
     }
