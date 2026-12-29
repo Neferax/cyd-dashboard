@@ -505,7 +505,7 @@ static void drawScreens() {
         "Clock", "Weather", "HF Conditions", "Propagation",
         "ISS Tracker", "PSK Reporter", "FT8 Spots",
         "DX Spots", "POTA Spots", "SOTA Spots", "Contests",
-        "BBC News", "Apple News", "Tracker"
+        "BBC News", "Apple News", "Tracker", "AdGuard"
     };
 
     int visRows = (SCREEN_H - BODY_Y) / SCR_ROW_H;
