@@ -485,7 +485,7 @@ static const int SCR_BTN_X   = SCR_LIST_W - 58;        // ON/OFF button x
 // internally so existing settings files keep their original screen indices.
 static const uint8_t USER_SCREENS[] = {
     SCR_CLOCK, SCR_WEATHER, SCR_GREYLINE, SCR_BBC,
-    SCR_APPLE, SCR_TRACKER, SCR_ADGUARD
+    SCR_APPLE, SCR_TRACKER, SCR_ADGUARD, SCR_FINANCE
 };
 static const int USER_SCREEN_COUNT = sizeof(USER_SCREENS) / sizeof(USER_SCREENS[0]);
 
@@ -496,7 +496,7 @@ static void drawScreens() {
 
     static const char* names[USER_SCREEN_COUNT] = {
         "Clock", "Weather", "ISS Tracker", "BBC News",
-        "Apple News", "Stocks Tracker", "AdGuard"
+        "Apple News", "Stocks Tracker", "AdGuard", "Finance"
     };
 
     int visRows = (SCREEN_H - BODY_Y) / SCR_ROW_H;
