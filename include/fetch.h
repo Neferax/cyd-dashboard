@@ -11,8 +11,6 @@
 
 /** @brief Fetch the current weather + 7-day forecast (open-meteo) into g_weather. */
 void fetchWeather();
-/** @brief Fetch HF solar/geomagnetic indices (hamqsl) into g_solar. */
-void fetchSolar();
 /** @brief Fetch the BBC News RSS feed + hero thumbnail into g_bbcNews. */
 void fetchBBCNews();
 /** @brief Fetch the Apple/Mac News RSS feed + hero thumbnail into g_appleNews. */
