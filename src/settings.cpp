@@ -124,8 +124,8 @@ static void applyDefaults(AppSettings& s) {
     strlcpy(s.grid,        QTH_GRID,           sizeof(s.grid));
     s.lat = QTH_LAT;
     s.lon = QTH_LON;
-    strlcpy(s.tz,          TZ_LONDON,          sizeof(s.tz));
-    strlcpy(s.tzName,      "London (GMT/BST)", sizeof(s.tzName));
+    strlcpy(s.tz,          TZ_BERLIN,          sizeof(s.tz));
+    strlcpy(s.tzName,      "Berlin (CET/CEST)", sizeof(s.tzName));
     for (int i = 0; i < NUM_SCREENS; i++) s.screenEnabled[i] = true;
     s.screenEnabled[SCR_HF_NOW] = false;
     s.screenEnabled[SCR_PROPAGATION] = false;
@@ -183,8 +183,8 @@ void settingsLoad() {
     strlcpy(g_settings.grid,        doc["grid"]   | QTH_GRID,           sizeof(g_settings.grid));
     g_settings.lat =                 doc["lat"]    | (double)QTH_LAT;
     g_settings.lon =                 doc["lon"]    | (double)QTH_LON;
-    strlcpy(g_settings.tz,          doc["tz"]     | TZ_LONDON,          sizeof(g_settings.tz));
-    strlcpy(g_settings.tzName,      doc["tzName"] | "London (GMT/BST)", sizeof(g_settings.tzName));
+    strlcpy(g_settings.tz,          doc["tz"]     | TZ_BERLIN,          sizeof(g_settings.tz));
+    strlcpy(g_settings.tzName,      doc["tzName"] | "Berlin (CET/CEST)", sizeof(g_settings.tzName));
     strlcpy(g_settings.trackerSymbol, doc["sym"]   | "%5EGSPC",          sizeof(g_settings.trackerSymbol));
     strlcpy(g_settings.trackerName,   doc["sname"] | "S&P 500",          sizeof(g_settings.trackerName));
     g_settings.trackerRangeYears =    doc["range"] | 4;
