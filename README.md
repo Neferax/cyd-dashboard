@@ -346,24 +346,23 @@ Alternatively, create `data/wifi.txt` with your SSID on line 1 and password on l
 
 ### Configuration
 
-Tap the ☰ menu icon at the right of the status bar to open on-device settings. The menu is alphabetically ordered and scrollable (sidebar with up/down arrows and a drag thumb):
+Open the on-device settings with the gear icon in the status bar:
 
-- **Brightness** — drag slider or use presets to set backlight level; takes effect immediately
-- **Callsign** — your amateur radio callsign (used for PSK Reporter)
-- **Distance Units** — mi or km; also controls wind speed units (mph / km/h) on the Weather screen
-- **ISS Frequencies** — the SSTV, APRS, and voice-repeater in/out frequencies used by the ISS Tracker Doppler panel; tap a value to edit it with a digit spinner (these change over time, so they're user-editable)
-- **ISS Pass Alert** — auto-jump to ISS Tracker when the ISS is visible from your QTH (only shown when the ISS Tracker screen is enabled)
-- **ISS Pass LED** — flash the onboard green LED while the ISS is above the horizon over your QTH (a radio pass, day or night)
-- **Lightning LED** — flash the onboard red LED on a lightning alert (the banner shows regardless)
-- **Location** — 6-character Maidenhead grid locator (used for distance calculations, map position, and weather). Saving a new grid automatically detects and applies the correct timezone
-- **Mode Filter** — toggle CW, Voice, FT8, FT4, Digital, and Other modes for the DX/POTA/SOTA spot screens
-- **Screens** — enable/disable individual screens
-- **Service** — engineering/documentation aids: enable a 3-second-hold screenshot to SD, and stage a fake lightning alert or fake ISS pass (fakes reset on reboot)
-- **Startup LED** — flash the onboard blue LED while data loads at boot
-- **Stocks Tracker** — choose stock/crypto symbol and chart range (1–5 years)
-- **Temperature** — C or F; independent of Distance Units
-- **Timezone** — select from 22 common timezones, or let Location auto-detect it for you
-- **Touch Calibrate** — run if touches don't line up with what's displayed
+- **Brightness** — slider and quick presets
+- **Distance Units** — miles or kilometres
+- **ISS Pass Alert** — jump to the ISS Tracker during a pass
+- **ISS Pass LED** — green LED indication during an ISS pass
+- **Lightning LED** — red LED indication for a weather alert
+- **Location** — Maidenhead locator used for weather, map and pass calculations; timezone is detected after saving
+- **Screens** — enable or disable the seven supported dashboard screens
+- **Service** — screenshot and diagnostic/demo controls
+- **Startup LED** — blue LED while initial data is loading
+- **Stocks Tracker** — select a symbol and chart range
+- **Temperature** — Celsius or Fahrenheit
+- **Timezone** — select manually or use location auto-detection
+- **Touch Calibrate** — recalibrate the resistive touchscreen
+
+AdGuard defaults to the local host `192.168.178.133` on HTTP port `80`. Optional HTTP Basic Auth fields are stored in the device settings file; credentials are not included in the public repository. The display integration reads AdGuard Home's `/control/stats` endpoint.
 
 ## Testing
 
