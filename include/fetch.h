@@ -23,16 +23,6 @@ void fetchTracker();
 void fetchISS();
 /** @brief Fetch AdGuard Home DNS statistics into g_adguard. */
 void fetchAdGuard();
-/** @brief Fetch recent DX cluster spots into g_dxSpots. */
-void fetchDXSpots();
-/** @brief Fetch recent POTA activator spots into g_potaSpots. */
-void fetchPOTASpots();
-/** @brief Fetch recent SOTA activator spots into g_sotaSpots. */
-void fetchSOTASpots();
-/** @brief Fetch active/upcoming contests into g_contests. */
-void fetchContests();
-/** @brief Fetch the detail body for the contest requested via g_contestDetailReq. */
-void fetchContestDetail();
 /** @brief Resolve the requested lat/lon to an IANA timezone (g_tzLookup). */
 void fetchTzLookup();
 /** @brief Fetch PSK Reporter reception reports for the callsign into g_pskData. */
