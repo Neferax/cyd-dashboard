@@ -740,7 +740,7 @@ static void drawService() {
     spr.print("Fakes reset on reboot.");
     spr.setTextColor(C(COL_ORANGE));
     spr.setCursor(14, BODY_Y + 3 * SVC_ROW_H + 42);
-    spr.print("Calendar setup: http://");
+    spr.print("Device setup: http://");
     spr.print(WiFi.localIP().toString());
     spr.setCursor(14, BODY_Y + 3 * SVC_ROW_H + 56);
     spr.print("User: admin  Pass: ");
