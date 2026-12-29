@@ -157,6 +157,9 @@ static void applyDefaults(AppSettings& s) {
     s.adguardPort = ADGUARD_DEFAULT_PORT;
     s.adguardUser[0] = '\0';
     s.adguardPassword[0] = '\0';
+    s.calendarUrl[0] = '\0';
+    s.calendarKey[0] = '\0';
+    s.calendarConfigPassword[0] = '\0';
 }
 
 // ─── Load ─────────────────────────────────────────────────────────────────────
