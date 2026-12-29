@@ -48,9 +48,9 @@ void drawScreenBambu() {
     spr.setTextColor(C(COL_GREEN));
     spr.setCursor(8, CONTENT_Y + 27);
     spr.print(data.state[0] ? data.state : "UNKNOWN");
-    spr.setTextColor(C(COL_GREY));
-    spr.setCursor(210, CONTENT_Y + 27);
-    spr.printf("NOZ %.0f/%.0f", data.nozzleTemp, data.nozzleTarget);
+    spr.setTextColor(data.connected ? C(COL_GREEN) : C(COL_RED));
+    spr.setCursor(258, CONTENT_Y + 27);
+    spr.print(data.connected ? "LIVE" : "OFFLINE");
 
     spr.setTextColor(C(COL_WHITE));
     spr.setCursor(8, CONTENT_Y + 46);
