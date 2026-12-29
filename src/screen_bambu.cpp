@@ -72,7 +72,7 @@ void drawScreenBambu() {
     spr.setTextColor(C(COL_GREY));
     spr.setCursor(60, CONTENT_Y + 80);
     if (data.remainingMinutes)
-        spr.printf("Restzeit %uh %02um", data.remainingMinutes / 60, data.remainingMinutes % 60);
+        spr.printf("Restzeit %uh %02um", (unsigned)(data.remainingMinutes / 60), (unsigned)(data.remainingMinutes % 60));
     else
         spr.print("Restzeit --");
 
