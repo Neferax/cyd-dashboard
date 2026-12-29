@@ -1,6 +1,6 @@
 # CYD Dashboard
 
-A multi-screen information dashboard for the ESP32 "Cheap Yellow Display" (CYD / ESP32-2432S028), built with PlatformIO and LovyanGFX. This fork is being adapted into a general-purpose home information display. Amateur-radio pages and their automatic background refreshes are disabled; the ISS Tracker is retained.
+A multi-screen information dashboard for the ESP32 "Cheap Yellow Display" (CYD / ESP32-2432S028), built with PlatformIO and LovyanGFX. This fork is being adapted into a general-purpose home information display. Amateur-radio screens, fetchers and their data models have been removed; the ISS Tracker is retained.
 
 See [History.txt](History.txt) for the upstream version history.
 
@@ -121,7 +121,7 @@ After any hardware change, go to **Settings > Touch Calibrate** on the device to
 
 The status bar sits at the top of every screen:
 
-- **Left** — current screen number/total and name, e.g. `3/14 HF Conditions`
+- **Left** — current screen number/total and name, e.g. `3/7 ISS Tracker`
 - **Centre** — local time (`HH:MM`); tap to jump to the Clock screen
 - **Right** — four tap targets, evenly spaced:
   - ⏯ **Play/Pause** — toggle auto-advance
@@ -378,9 +378,7 @@ Current coverage focuses on the pure, deterministic logic that's safe to assert:
 | Suite (`test/test_logic`) | Function under test | Source |
 |---|---|---|
 | Maidenhead grid → lat/lon | `gridToLatLon` | `settings.cpp` |
-| Mode string → filter bit | `classifyMode` | `settings.cpp` |
 | IANA zone → timezone index (incl. aliases) | `tzFindByIana` | `settings.cpp` |
-| Callsign prefix → DXCC entity | `callCountry` | `screen_dxspots.cpp` |
 | Price thousands-separators | `fmtPrice` | `ui.cpp` |
 
 Hardware-bound behaviour (rendering, WiFi, HTTPS fetching, touch) is not
@@ -393,7 +391,7 @@ still verified by running the firmware.
 include/
   config.h              Screen IDs, API URLs, timing, LED/SD pins, colour palette
   data_store.h          Shared data structures for all screens
-  settings.h            Persistent settings and mode filter defines
+  settings.h            Persistent device settings
   service.h             Service-menu hooks (SD screenshot, fake lightning/ISS)
   moon_texture.h        41×41 RGB565 moon photograph (PROGMEM, ~3.4 KB flash)
   screen_*.h            Per-screen headers
@@ -403,7 +401,7 @@ src/
   main.cpp              Setup, touch handling, screen cycling, RGB LED, ISS pass alert
   ui.cpp                Sprite management, status bar, overlays, draw dispatch
   fetch.cpp             Background fetch task (core 1), all API calls, ISS pass prediction
-  settings.cpp          SPIFFS load/save, grid-to-lat/lon, mode classification
+  settings.cpp          SPIFFS load/save, grid-to-lat/lon, timezone table
   screenshot.cpp        SD-card BMP screenshot capture (SdFat on VSPI)
   screen_*.cpp          Per-screen rendering
   fonts/dejavu_ext.cpp  Generated extended DejaVu glyph tables
