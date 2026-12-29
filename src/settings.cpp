@@ -172,6 +172,10 @@ static void applyDefaults(AppSettings& s) {
     s.issFreqAprs    = 145.825f;
     s.issFreqRptIn   = 145.990f;
     s.issFreqRptOut  = 437.800f;
+    strlcpy(s.adguardHost, ADGUARD_DEFAULT_HOST, sizeof(s.adguardHost));
+    s.adguardPort = ADGUARD_DEFAULT_PORT;
+    s.adguardUser[0] = '\0';
+    s.adguardPassword[0] = '\0';
 }
 
 // ─── Load ─────────────────────────────────────────────────────────────────────
@@ -224,6 +228,10 @@ void settingsLoad() {
     g_settings.issFreqAprs    = doc["fAprs"]   | 145.825;
     g_settings.issFreqRptIn   = doc["fRptIn"]  | 145.990;
     g_settings.issFreqRptOut  = doc["fRptOut"] | 437.800;
+    strlcpy(g_settings.adguardHost, doc["agh"] | ADGUARD_DEFAULT_HOST, sizeof(g_settings.adguardHost));
+    g_settings.adguardPort = doc["agp"] | ADGUARD_DEFAULT_PORT;
+    strlcpy(g_settings.adguardUser, doc["agu"] | "", sizeof(g_settings.adguardUser));
+    strlcpy(g_settings.adguardPassword, doc["agw"] | "", sizeof(g_settings.adguardPassword));
 
     JsonArray tc = doc["tcal"].as<JsonArray>();
     if (tc.size() == 8) {
@@ -275,6 +283,10 @@ void settingsSave() {
     doc["fAprs"]   = g_settings.issFreqAprs;
     doc["fRptIn"]  = g_settings.issFreqRptIn;
     doc["fRptOut"] = g_settings.issFreqRptOut;
+    doc["agh"] = g_settings.adguardHost;
+    doc["agp"] = g_settings.adguardPort;
+    doc["agu"] = g_settings.adguardUser;
+    doc["agw"] = g_settings.adguardPassword;
 
     JsonArray en = doc["screens"].to<JsonArray>();
     for (int i = 0; i < NUM_SCREENS; i++) en.add(g_settings.screenEnabled[i]);
