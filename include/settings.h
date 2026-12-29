@@ -59,6 +59,9 @@ struct AppSettings {
     uint16_t adguardPort;                  // AdGuard Home HTTP port
     char     adguardUser[32];              // Optional HTTP basic-auth username
     char     adguardPassword[64];          // Optional HTTP basic-auth password (SPIFFS only)
+    char     calendarUrl[256];              // Private Apps Script endpoint (device only)
+    char     calendarKey[96];              // Calendar API key (device only)
+    char     calendarConfigPassword[17];   // Random local portal password (device only)
 };
 
 /// The one global settings instance (loaded at boot, saved on change).
