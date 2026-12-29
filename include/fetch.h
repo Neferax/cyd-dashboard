@@ -4,7 +4,7 @@
 
 // ─── Data fetchers ────────────────────────────────────────────────────────────
 // Each runs on the fetch task, performs one HTTPS request, parses the response,
-// and stores the result into its global (g_weather, g_solar, ...) under
+// and stores the result into its global (g_weather, g_tracker, ...) under
 // g_dataMutex, updating g_fetchState[FSRC_*]. They take no arguments, return
 // nothing, and signal success/failure via the data's `.valid` flag and the
 // fetch state (FS_OK / FS_FAIL).
@@ -23,11 +23,6 @@ void fetchISS();
 void fetchAdGuard();
 /** @brief Resolve the requested lat/lon to an IANA timezone (g_tzLookup). */
 void fetchTzLookup();
-/** @brief Fetch PSK Reporter reception reports for the callsign into g_pskData. */
-void fetchPSKReporter();
-/** @brief Fetch FT8 DX spots for the configured grid square into g_ft8Spots. */
-void fetchFT8Spots();
-
 /**
  * @brief The background fetch FreeRTOS task entry point (pinned to core 0).
  *
