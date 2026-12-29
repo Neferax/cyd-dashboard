@@ -1013,7 +1013,7 @@ void drawScreenGreyLine() {
 
         // Propagate ISS position analytically from stored orbital epoch so that
         // az/el/Doppler update every draw frame, not just every 30-s API poll.
-        struct ISSRealtime { float az, el, rangeRateKmps; };
+        struct ISSRealtime { float az, el, rangeKm, rangeRateKmps; };
         auto issRealtime = [&]() -> ISSRealtime {
             const float RE     = 6371.0f;
             const float ALT    = 408.0f;
@@ -1051,7 +1051,7 @@ void drawScreenGreyLine() {
 
             SlAzEl s0 = slantAzEl(dt);
             SlAzEl s1 = slantAzEl(dt + 1.0f);
-            return { s0.az, s0.el, s0.sl - s1.sl };   // rangeRate +ve = approaching
+            return { s0.az, s0.el, s0.sl, s0.sl - s1.sl };   // rangeRate +ve = approaching
         };
 
         const int BX  = 2;
@@ -1167,8 +1167,13 @@ void drawScreenGreyLine() {
             }
 
             // Compute real-time az/el/Doppler from orbital propagation (updates every draw frame)
-            ISSRealtime rt = {};
-            if (iss2.passNow) rt = issRealtime();
+            ISSRealtime rt = issRealtime();
+            char rangeBuf[40];
+            snprintf(rangeBuf, sizeof(rangeBuf), "Range: %.0f km  Alt: ~408 km", rt.rangeKm);
+            char horizonBuf[40];
+            if (rt.el < 0.0f) strlcpy(horizonBuf, "Currently below horizon", sizeof(horizonBuf));
+            else if (rt.el < 5.0f) strlcpy(horizonBuf, "Above horizon (low elevation)", sizeof(horizonBuf));
+            else strlcpy(horizonBuf, "Above horizon", sizeof(horizonBuf));
 
             // Current Az/El label (live pass only)
             char azElBuf[28] = "";
@@ -1191,12 +1196,14 @@ void drawScreenGreyLine() {
             BW = max(BW, PAD + (int)spr.textWidth(line1)    + PAD);
             BW = max(BW, PAD + (int)spr.textWidth(untilBuf) + PAD);
             BW = max(BW, PAD + (int)spr.textWidth(cntBuf)   + PAD);
+            BW = max(BW, PAD + (int)spr.textWidth(rangeBuf)  + PAD);
+            BW = max(BW, PAD + (int)spr.textWidth(horizonBuf)+ PAD);
             BW = max(BW, PAD + wAzEl + PAD);
             BW = max(BW, PAD + w3 + PAD);
             BW = max(BW, PAD + w4 + PAD);
             BW = max(BW, PAD + (int)spr.textWidth(visLabel) + PAD);
 
-            const int LINES = iss2.passNow ? 7 : 6;
+            const int LINES = 8;
             const int BH = PAD + LINES * LH + (LINES - 1) * 1 + PAD;
             const int BY = MAP_Y0 + MAP_H - BH - 1;
 
@@ -1253,6 +1260,12 @@ void drawScreenGreyLine() {
                 ty += LH + 1;
             }
 
+            // Line 3/4: range and approximate orbital altitude (all passes)
+            spr.setTextColor(spr.color888(100, 190, 220));
+            spr.setCursor(BX + PAD, ty);
+            spr.print(rangeBuf);
+            ty += LH + 1;
+
             // Line 3/4: rise / set azimuths
             {
                 uint32_t col3 = spr.color888(180, 180, 200);
@@ -1272,6 +1285,15 @@ void drawScreenGreyLine() {
                 printDeg(iss2.passMaxEl, col4);
             }
             ty += LH + 1;
+
+            // Current horizon state is useful before the predicted pass begins.
+            if (!iss2.passNow) {
+                spr.setTextColor(rt.el < 0.0f ? spr.color888(130, 140, 155)
+                                               : spr.color888(180, 190, 120));
+                spr.setCursor(BX + PAD, ty);
+                spr.print(horizonBuf);
+                ty += LH + 1;
+            }
 
             // Line 5: illumination / sky conditions
             spr.setTextColor(visCol);
