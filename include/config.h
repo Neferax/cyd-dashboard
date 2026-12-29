@@ -106,19 +106,13 @@
 #define ADGUARD_DEFAULT_PORT 80
 // plain HTTP — dxlite.g7vjr.org does not serve HTTPS
 // noft8=1 suppresses FT4/FT8 clutter so phone/CW/data spots dominate
-#define API_DXSPOTS     "http://dxlite.g7vjr.org/?xml=1&noft8=1&limit=50"
-#define API_POTASPOTS   "https://api.pota.app/spot/activator"
-#define API_SOTASPOTS   "https://api2.sota.org.uk/api/spots/15"
-#define API_CONTESTS    "https://www.contestcalendar.com/calendar.rss"
 // %s is replaced with the sender callsign at runtime.
 // lastSeconds=900 = 15-minute window (correct parameter; NOT lastDuration).
 // rronly=1 omits the large <activeReceiver> section — reception reports only.
 // NOTE: http:// does NOT work — the server redirects to https:// and the plain
 //       HTTP path in httpGet() cannot follow an HTTP→HTTPS redirect.
-#define API_PSKREPORTER "https://retrieve.pskreporter.info/query?senderCallsign=%s&lastSeconds=900&rronly=1"
 // 1st %s = 4-char Maidenhead grid (e.g. IO92); 2nd %s = mode filter ("FT8"/"FT4").
 // Returns what local stations are hearing in the selected FTx mode.
-#define API_FT8SPOTS    "https://retrieve.pskreporter.info/query?receiverGrid=%s&lastSeconds=900&rronly=1&mode=%s"
 // ─── Screen IDs ───────────────────────────────────────────────────────────────
 #define NUM_SCREENS  15
 
