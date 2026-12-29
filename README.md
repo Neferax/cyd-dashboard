@@ -1,48 +1,24 @@
 # CYD Dashboard
 
-A multi-screen information dashboard for the ESP32 "Cheap Yellow Display" (CYD / ESP32-2432S028), built with PlatformIO and LovyanGFX. Designed primarily for amateur (ham) radio operators, it also displays weather, news, and financial data.
+A multi-screen information dashboard for the ESP32 "Cheap Yellow Display" (CYD / ESP32-2432S028), built with PlatformIO and LovyanGFX. This fork is being adapted into a general-purpose home information display. Amateur-radio pages and their automatic background refreshes are disabled; the ISS Tracker is retained.
 
-See [History.txt](History.txt) for the full version history and changelog.
-
-## Screenshots
-
-| | | |
-|:---:|:---:|:---:|
-| ![Clock](screenshots/Clock.jpg) | ![Weather](screenshots/Weather.jpg) | ![Lightning Alert](screenshots/Weather-Lightning.jpg) |
-| Clock | Weather | Lightning Alert |
-| ![HF Conditions](screenshots/HFConditions.jpg) | ![HF Conditions Detail](screenshots/HFConditions-Detail.jpg) | ![Propagation](screenshots/Propagation.jpg) |
-| HF Conditions | HF Conditions Detail | Propagation |
-| ![ISS Tracker](screenshots/ISSTracker.jpg) |  ![ISS Tracker Active](screenshots/ISSTracker-Active.jpg) | ![PSK Reporter](screenshots/PSKReporter.jpg) |
-| ISS Tracker | ISS Tracker Active Pass | PSK Reporter (Furthest Spot) |
-| ![FT8 Spots](screenshots/FT8Spots.jpg) | ![DX Spots](screenshots/DXSpots.jpg) | ![POTA Spots](screenshots/POTASpots.jpg) |
-| FT8 Spots | DX Spots | POTA Spots |
-| ![SOTA Spots](screenshots/SOTASpots.jpg) | ![Contests](screenshots/Contests.jpg) | ![Contest Detail](screenshots/Contest-Detail.jpg) |
-| SOTA Spots | Contests | Contest Detail |
-| ![BBC News](screenshots/BBCNews.jpg) | ![BBC News Expanded](screenshots/BBCNews-Detail.jpg) | ![Apple News](screenshots/AppleNews.jpg) |
-| BBC News | BBC News Expanded | Apple News |
-| ![Tracker](screenshots/Tracker.jpg) | &nbsp; | &nbsp; |
-| Stocks Tracker | &nbsp; | &nbsp; |
+See [History.txt](History.txt) for the upstream version history.
 
 ## Screens
 
-The dashboard cycles through 14 screens, each auto-refreshing on its own schedule:
+The customized build currently exposes these seven dashboard screens:
 
-| Screen | Description | Data Source | Refresh |
+| Screen | Description | Data source | Refresh |
 |--------|-------------|-------------|---------|
-| **Clock** | Large digital clock with date, timezone, moon phase (real photo texture), and sunrise/sunset | NTP (pool.ntp.org) | Continuous |
-| **Weather** | 7-day forecast with animated weather icons | Open-Meteo API | 10 min |
-| **HF Conditions** | HF propagation bar chart by band; tap any index tile for an explanation overlay | HamQSL solar XML | 15 min |
-| **Propagation** | Solar flux, K-index, A-index, band conditions | HamQSL solar XML | 15 min |
-| **ISS Tracker** | Day/night world map with terminator, sun, QTH, and ISS ground track; shows next ISS pass details | Calculated | Continuous |
-| **PSK Reporter** | Who's hearing your signal — auto-zoomed map with spots | PSK Reporter API | 5 min |
-| **FT8 Spots** | What stations near you are hearing — unique DX callsigns heard by receivers in your grid square; switchable between FT8 and FT4 (the screen name follows the mode) | PSK Reporter API (by grid) | 5 min |
-| **DX Spots** | Nearby DX cluster spots sorted by distance | DXLite (G7VJR) | 60 s |
-| **POTA Spots** | Parks on the Air activations sorted by distance | POTA API | 60 s |
-| **SOTA Spots** | Summits on the Air activations sorted by distance | SOTA API | 60 s |
-| **Contests** | Active and upcoming contest calendar | WA7BNM Contest Calendar | 60 min |
-| **BBC News** | Top 4 headlines with thumbnail images | BBC RSS | 10 min |
-| **Apple/Tech News** | Top 4 headlines with thumbnails | MacRumors RSS | 10 min |
-| **Stocks Tracker** | Stock/crypto price chart (S&P 500, Bitcoin, etc.) with an animated multi-year sparkline | Yahoo Finance | 2 min |
+| **Clock** | Digital clock, date, timezone, moon phase and sunrise/sunset | NTP / calculated | Continuous |
+| **Weather** | Current conditions and 7-day forecast | Open-Meteo | 10 min |
+| **ISS Tracker** | Day/night world map, ISS position and ground track, range and next pass | ISS orbital model / live position | Continuous / scheduled |
+| **BBC News** | News headlines with thumbnail images | BBC RSS | 10 min |
+| **Apple/Tech News** | Technology headlines with thumbnails | MacRumors RSS | 10 min |
+| **Stocks Tracker** | Selectable stock or crypto chart | Yahoo Finance | 2 min |
+| **AdGuard** | DNS query count, blocked requests, allowed requests and block percentage | AdGuard Home `/control/stats` | 30 s |
+
+The original amateur-radio screen IDs remain reserved internally for compatibility with existing settings files, but those screens are hidden from the on-device screen manager and disabled by default.
 
 ## Hardware
 
