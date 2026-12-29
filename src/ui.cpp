@@ -15,6 +15,7 @@ extern int getWiFiBars();
 #include "screen_bbc.h"
 #include "screen_apple.h"
 #include "screen_tracker.h"
+#include "screen_adguard.h"
 #include "screen_dxspots.h"
 #include "screen_pota.h"
 #include "screen_sota.h"
@@ -177,6 +178,7 @@ static const char* SCREEN_LABELS[NUM_SCREENS] = {
     "BBC News",
     "Apple News",
     "Tracker",
+    "AdGuard",
 };
 
 /** @brief The display label for a screen. Usually SCREEN_LABELS[id], but the
@@ -613,6 +615,7 @@ void uiDraw(int screenID, bool autoPlay, bool paused, bool inSettings) {
             case SCR_BBC:         drawScreenBBC();         break;
             case SCR_APPLE:       drawScreenApple();       break;
             case SCR_TRACKER:     drawScreenTracker();     break;
+            case SCR_ADGUARD:     drawScreenAdGuard();     break;
             case SCR_DXSPOTS:     drawScreenDXSpots();     break;
             case SCR_POTASPOTS:   drawScreenPOTA();        break;
             case SCR_SOTASPOTS:   drawScreenSOTA();        break;
