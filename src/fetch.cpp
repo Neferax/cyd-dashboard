@@ -1564,6 +1564,117 @@ void fetchTracker() {
                   sd.price, sd.changePct, sd.histCount);
 }
 
+
+struct FinanceCtx {
+    float* closes;
+    int closeCount;
+    size_t total;
+};
+
+/** @brief Stream the daily close array from a Yahoo Finance chart response. */
+static bool financeConsume(HTTPClient& http, void* ctx) {
+    FinanceCtx& st = *(FinanceCtx*)ctx;
+    WiFiClient* stream = http.getStreamPtr();
+    static const char NEEDLE[] = "\"close\":[";
+    const int needleLen = 9;
+    int matchPos = 0;
+    bool inArray = false, done = false;
+    char numBuf[20];
+    int numLen = 0;
+    uint32_t t0 = millis();
+    uint8_t cbuf[256];
+
+    while (!done && (millis() - t0) < 20000 && st.total < 60000UL) {
+        int av = stream->available();
+        if (av <= 0) {
+            if (!stream->connected()) break;
+            delay(5);
+            continue;
+        }
+        size_t n = stream->readBytes(cbuf, (size_t)min(av, (int)sizeof(cbuf)));
+        st.total += n;
+        for (size_t i = 0; i < n && !done; i++) {
+            char ch = (char)cbuf[i];
+            if (!inArray) {
+                if (ch == NEEDLE[matchPos]) {
+                    if (++matchPos == needleLen) { inArray = true; matchPos = 0; }
+                } else {
+                    matchPos = (ch == NEEDLE[0]) ? 1 : 0;
+                }
+            } else if ((ch >= '0' && ch <= '9') || ch == '.') {
+                if (numLen < 18) numBuf[numLen++] = ch;
+            } else if (ch == '-' && numLen == 0) {
+                numBuf[numLen++] = ch;
+            } else {
+                if (numLen > 0) {
+                    numBuf[numLen] = '\0';
+                    float v = atof(numBuf);
+                    if (v > 0.0f && st.closeCount < FINANCE_POINTS)
+                        st.closes[st.closeCount++] = v;
+                    numLen = 0;
+                }
+                if (ch == ']') done = true;
+            }
+        }
+    }
+    if (numLen > 0 && st.closeCount < FINANCE_POINTS) {
+        numBuf[numLen] = '\0';
+        float v = atof(numBuf);
+        if (v > 0.0f) st.closes[st.closeCount++] = v;
+    }
+    return st.closeCount > 0;
+}
+
+/** @brief Fetch one Yahoo daily series; only completed close values are used. */
+static bool fetchFinanceQuote(const char* ticker, FinanceQuote& quote) {
+    char url[160];
+    snprintf(url, sizeof(url),
+             "https://query1.finance.yahoo.com/v8/finance/chart/%s?interval=1d&range=1mo",
+             ticker);
+    float closes[FINANCE_POINTS];
+    FinanceCtx ctx = { closes, 0, 0 };
+    bool fetched = httpStream(url, financeConsume, &ctx, "finance", 2,
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36");
+    if (!fetched || ctx.closeCount < 2) {
+        LOG("[finance] %s insufficient daily closes (%d)\n", ticker, ctx.closeCount);
+        return false;
+    }
+
+    FinanceQuote next;
+    next.valid = true;
+    next.price = closes[ctx.closeCount - 1];
+    next.change = closes[ctx.closeCount - 1] - closes[ctx.closeCount - 2];
+    next.changePct = next.change / closes[ctx.closeCount - 2] * 100.0f;
+    next.histCount = (uint8_t)min(ctx.closeCount, FINANCE_POINTS);
+    for (int i = 0; i < next.histCount; i++)
+        next.history[i] = closes[ctx.closeCount - next.histCount + i];
+    quote = next;
+    LOG("[finance] %s %.2f %+.2f%% (%d points)\n",
+        ticker, next.price, next.changePct, next.histCount);
+    return true;
+}
+
+/** @brief Fetch daily DAX and Deutsche Telekom quotes into g_finance. */
+void fetchFinance() {
+    g_fetchState[FSRC_FINANCE] = FS_ACTIVE;
+    FinanceData next;
+    xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+    next = g_finance;
+    xSemaphoreGive(g_dataMutex);
+
+    bool daxOk = fetchFinanceQuote("%5EGDAXI", next.dax);
+    bool telekomOk = fetchFinanceQuote("DTE.DE", next.telekom);
+
+    if (daxOk || telekomOk) {
+        xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+        g_finance = next;
+        xSemaphoreGive(g_dataMutex);
+    }
+    g_fetchState[FSRC_FINANCE] = (daxOk && telekomOk) ? FS_OK : FS_FAIL;
+}
+
 // ─── ISS position + orbit track ───────────────────────────────────────────────
 // api.open-notify.org  (plain HTTP, ~130-byte JSON response)
 // {"iss_position": {"longitude": "-12.34", "latitude": "45.67"}, ...}
@@ -1959,11 +2070,11 @@ void fetchTask(void* param) {
 
     bool weatherOk = false;
     bool newsOk = false, stockOk = false;
-    bool issOk = false, adguardOk = false;
+    bool issOk = false, adguardOk = false, financeOk = false;
 
     // ── Boot fetch ────────────────────────────────────────────────────────────
     fetchBBCNews(); fetchAppleNews(); fetchTracker();
-    fetchWeather(); fetchISS(); fetchAdGuard();
+    fetchWeather(); fetchISS(); fetchAdGuard(); fetchFinance();
 
     xSemaphoreTake(g_dataMutex, portMAX_DELAY);
     newsOk    = g_bbcNews.valid;
@@ -1971,6 +2082,7 @@ void fetchTask(void* param) {
     weatherOk = g_weather.valid;
     issOk     = g_iss.valid;
     adguardOk = g_adguard.valid && g_adguard.running;
+    financeOk = g_finance.dax.valid && g_finance.telekom.valid;
     xSemaphoreGive(g_dataMutex);
 
     unsigned long lastNews    = millis();
@@ -1978,6 +2090,7 @@ void fetchTask(void* param) {
     unsigned long lastWeather = millis();
     unsigned long lastISS     = millis();
     unsigned long lastAdGuard = millis();
+    unsigned long lastFinance = millis();
 
     for (;;) {
         unsigned long now = millis();
@@ -2014,6 +2127,13 @@ void fetchTask(void* param) {
             adguardOk = g_adguard.valid && g_adguard.running;
             xSemaphoreGive(g_dataMutex);
             lastAdGuard = millis();
+        }
+        if (now - lastFinance >= (financeOk ? REFRESH_TRACKER_MS : 90000UL)) {
+            fetchFinance();
+            xSemaphoreTake(g_dataMutex, portMAX_DELAY);
+            financeOk = g_finance.dax.valid && g_finance.telekom.valid;
+            xSemaphoreGive(g_dataMutex);
+            lastFinance = millis();
         }
         if (now - lastISS >= (issOk ? REFRESH_ISS_MS : 30000UL)) {
             fetchISS();
