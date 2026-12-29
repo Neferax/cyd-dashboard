@@ -481,24 +481,29 @@ static const int SCR_SB_W    = 22;                    // right-hand sidebar widt
 static const int SCR_ARROW_H = 22;                     // up/down button height
 static const int SCR_LIST_W  = SCREEN_W - SCR_SB_W;    // row content width
 static const int SCR_BTN_X   = SCR_LIST_W - 58;        // ON/OFF button x
+// Only user-facing dashboard pages. Legacy radio enum slots remain reserved
+// internally so existing settings files keep their original screen indices.
+static const uint8_t USER_SCREENS[] = {
+    SCR_CLOCK, SCR_WEATHER, SCR_GREYLINE, SCR_BBC,
+    SCR_APPLE, SCR_TRACKER, SCR_ADGUARD
+};
+static const int USER_SCREEN_COUNT = sizeof(USER_SCREENS) / sizeof(USER_SCREENS[0]);
 
 /** @brief Draw the Screens sub-page: a scrollable list of every screen with a
  *         per-screen enable/disable toggle. */
 static void drawScreens() {
     drawSubHeader("SCREENS");
 
-    static const char* names[NUM_SCREENS] = {
-        "Clock", "Weather", "HF Conditions", "Propagation",
-        "ISS Tracker", "PSK Reporter", "FT8 Spots",
-        "DX Spots", "POTA Spots", "SOTA Spots", "Contests",
-        "BBC News", "Apple News", "Tracker", "AdGuard"
+    static const char* names[USER_SCREEN_COUNT] = {
+        "Clock", "Weather", "ISS Tracker", "BBC News",
+        "Apple News", "Stocks Tracker", "AdGuard"
     };
 
     int visRows = (SCREEN_H - BODY_Y) / SCR_ROW_H;
-    int maxScroll = max(0, NUM_SCREENS - visRows);
+    int maxScroll = max(0, USER_SCREEN_COUNT - visRows);
     if (g_scrScroll > maxScroll) g_scrScroll = maxScroll;
 
-    // ── Live scrollbar interaction (tap-to-jump + drag), same as Timezone ─────
+    // Live scrollbar interaction (tap-to-jump + drag).
     if (touchIsActive() && maxScroll > 0) {
         int32_t tx = touchCurrentX();
         int32_t ty = touchCurrentY();
@@ -515,22 +520,21 @@ static void drawScreens() {
     }
 
     for (int vi = 0; vi < visRows; vi++) {
-        int si = g_scrScroll + vi;
-        if (si >= NUM_SCREENS) break;
-
+        int pos = g_scrScroll + vi;
+        if (pos >= USER_SCREEN_COUNT) break;
+        uint8_t si = USER_SCREENS[pos];
         int ry = BODY_Y + vi * SCR_ROW_H;
         spr.drawFastHLine(0, ry, SCR_LIST_W, C(COL_BORDER));
         spr.setFont(UI_FONT_9);
-        // Screen number (dim) + name — makes it obvious the list is scrollable
         spr.setTextColor(C(COL_GREY));
         char numBuf[16];
-        snprintf(numBuf, sizeof(numBuf), "%d.", si + 1);
+        snprintf(numBuf, sizeof(numBuf), "%d.", pos + 1);
         spr.setCursor(6, ry + 7);
         spr.print(numBuf);
         int numW = spr.textWidth(numBuf);
         spr.setTextColor(C(COL_GREY_L));
         spr.setCursor(6 + numW + 4, ry + 7);
-        spr.print(si == SCR_FT8SPOTS ? ft8ScreenTitle() : names[si]);
+        spr.print(names[pos]);
 
         bool en = g_settings.screenEnabled[si];
         drawBtn(SCR_BTN_X, ry + 3, 52, 18,
@@ -539,10 +543,9 @@ static void drawScreens() {
                 en ? COL_GREEN  : COL_RED,
                 en ? "ON" : "OFF");
     }
-    spr.drawFastHLine(0, BODY_Y + min(visRows, NUM_SCREENS) * SCR_ROW_H,
+    spr.drawFastHLine(0, BODY_Y + min(visRows, USER_SCREEN_COUNT) * SCR_ROW_H,
                       SCR_LIST_W, C(COL_BORDER));
 
-    // ── Right-hand sidebar: page-up arrow, scroll thumb, page-down arrow ──────
     const int sbX  = SCREEN_W - SCR_SB_W;
     const int upY  = BODY_Y;
     const int dnY  = SCREEN_H - SCR_ARROW_H;
@@ -551,26 +554,20 @@ static void drawScreens() {
     const int trackH   = max(1, trackY1 - trackY0);
 
     spr.drawFastVLine(sbX, BODY_Y, SCREEN_H - BODY_Y, C(COL_BORDER));
-
-    // Up arrow
     {
-        bool enabled = g_scrScroll > 0;
-        uint32_t col = enabled ? COL_GREY_L : COL_BORDER;
+        uint32_t col = (g_scrScroll > 0) ? COL_GREY_L : COL_BORDER;
         spr.drawRect(sbX, upY, SCR_SB_W, SCR_ARROW_H, C(COL_BORDER));
         int acx = sbX + SCR_SB_W / 2;
         spr.fillTriangle(acx - 5, upY + 16, acx + 5, upY + 16, acx, upY + 6, C(col));
     }
-    // Down arrow
     {
-        bool enabled = g_scrScroll < maxScroll;
-        uint32_t col = enabled ? COL_GREY_L : COL_BORDER;
+        uint32_t col = (g_scrScroll < maxScroll) ? COL_GREY_L : COL_BORDER;
         spr.drawRect(sbX, dnY, SCR_SB_W, SCR_ARROW_H, C(COL_BORDER));
         int acx = sbX + SCR_SB_W / 2;
         spr.fillTriangle(acx - 5, dnY + 6, acx + 5, dnY + 6, acx, dnY + 16, C(col));
     }
-    // Track + thumb
     {
-        int thumbH = max(12, trackH * visRows / NUM_SCREENS);
+        int thumbH = max(12, trackH * visRows / USER_SCREEN_COUNT);
         int avail  = trackH - thumbH;
         int thumbY = trackY0 + (maxScroll > 0 ? avail * g_scrScroll / maxScroll : 0);
         spr.fillRoundRect(sbX + 5, thumbY, SCR_SB_W - 10, thumbH, 2, C(COL_GREY));
@@ -1107,7 +1104,7 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
     // ── SCREENS ───────────────────────────────────────────────────────────────
     case PAGE_SCREENS: {
         int visRows   = (SCREEN_H - BODY_Y) / SCR_ROW_H;
-        int maxScroll = NUM_SCREENS - visRows;
+        int maxScroll = USER_SCREEN_COUNT - visRows;
         if (maxScroll < 0) maxScroll = 0;
 
         // A drag that started in the sidebar is handled live, frame-by-frame,
@@ -1135,8 +1132,9 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
         }
         {
             int vi  = (sy - BODY_Y) / SCR_ROW_H;   // visible row index
-            int si  = g_scrScroll + vi;             // actual screen index
-            if (vi >= 0 && vi < visRows && si < NUM_SCREENS && sx >= SCR_BTN_X) {
+            int pos = g_scrScroll + vi;
+            if (vi >= 0 && vi < visRows && pos < USER_SCREEN_COUNT && sx >= SCR_BTN_X) {
+                uint8_t si = USER_SCREENS[pos];
                 bool next = !g_settings.screenEnabled[si];
                 // Must keep at least one screen active
                 if (!next) {
