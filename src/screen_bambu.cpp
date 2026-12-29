@@ -36,12 +36,13 @@ void drawScreenBambu() {
         return;
     }
     if (!data.valid) {
-        spr.setTextColor(C(COL_AMBER));
+        const bool failed = g_fetchState[FSRC_BAMBU] == FS_FAIL;
+        spr.setTextColor(failed ? C(COL_RED) : C(COL_AMBER));
         spr.setCursor(8, CONTENT_Y + 42);
-        spr.print("Warte auf lokale Druckerdaten...");
+        spr.print(failed ? "Keine MQTT-Antwort vom Drucker" : "Warte auf lokale Druckerdaten...");
         spr.setTextColor(C(COL_GREY));
         spr.setCursor(8, CONTENT_Y + 61);
-        spr.print("MQTT / TLS Port 8883");
+        spr.print(failed ? "LAN-Modus, IP, Seriennummer und Code pruefen." : "Lokale MQTT-Verbindung / TLS 8883");
         return;
     }
 
