@@ -68,7 +68,7 @@ void drawScreenFinance() {
     spr.setCursor(5, CONTENT_Y + 2);
     spr.print("DEUTSCHER MARKT");
     spr.setTextColor(C(COL_ORANGE));
-    const char* source = "TAGESKURSE";
+    const char* source = "MARKTQUOTE";
     int sw = spr.textWidth(source);
     spr.setCursor(SCREEN_W - sw - 5, CONTENT_Y + 2);
     spr.print(source);
@@ -80,7 +80,7 @@ void drawScreenFinance() {
 
     spr.setFont(UI_FONT_9);
     spr.setTextColor(C(COL_GREY));
-    const char* footer = "LETZTER VERFUEGBARER TAGES-SCHLUSSKURS";
+    const char* footer = "YAHOO FINANCE · KURS KANN VERZOEGERN";
     int fw = spr.textWidth(footer);
     spr.setCursor((SCREEN_W - fw) / 2, SCREEN_H - 11);
     spr.print(footer);
