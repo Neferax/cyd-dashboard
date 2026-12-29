@@ -62,6 +62,9 @@ struct AppSettings {
     char     calendarUrl[256];              // Private Apps Script endpoint (device only)
     char     calendarKey[96];              // Calendar API key (device only)
     char     calendarConfigPassword[17];   // Random local portal password (device only)
+    char     bambuHost[48];                 // Local A1 mini IP/hostname
+    char     bambuSerial[24];               // Printer serial for MQTT topic
+    char     bambuAccessCode[12];           // Local LAN access code (device only)
 };
 
 /// The one global settings instance (loaded at boot, saved on change).
