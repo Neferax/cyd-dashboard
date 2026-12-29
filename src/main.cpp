@@ -32,6 +32,7 @@ NewsData          g_bbcNews;
 NewsData          g_appleNews;
 TrackerData       g_tracker;
 ISSData           g_iss;
+AdGuardData       g_adguard;
 DXSpotsData       g_dxSpots;
 PSKData           g_pskData;
 FT8SpotsData      g_ft8Spots;
@@ -743,6 +744,7 @@ static const char* screenName(int id) {
         case SCR_BBC:         return "BBC_NEWS";
         case SCR_APPLE:       return "APPLE_NEWS";
         case SCR_TRACKER:     return "TRACKER";
+        case SCR_ADGUARD:     return "ADGUARD";
         default:              return "?";
     }
 }
