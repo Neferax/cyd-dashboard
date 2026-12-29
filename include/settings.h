@@ -68,6 +68,10 @@ struct AppSettings {
     float    issFreqAprs;                 // ISS APRS downlink (MHz)
     float    issFreqRptIn;                // ISS voice repeater input / uplink (MHz)
     float    issFreqRptOut;               // ISS voice repeater output / downlink (MHz)
+    char     adguardHost[48];              // AdGuard Home host/IP
+    uint16_t adguardPort;                  // AdGuard Home HTTP port
+    char     adguardUser[32];              // Optional HTTP basic-auth username
+    char     adguardPassword[64];          // Optional HTTP basic-auth password (SPIFFS only)
 };
 
 // FT8 Spots band filter: 14 amateur bands, one bit each. All-on default.
