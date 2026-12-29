@@ -448,3 +448,10 @@ success/failure return semantics.
 ## Licence
 
 Released under the [MIT License](LICENSE).
+
+
+### Familienkalender konfigurieren
+
+Die Kalender-Zugangsdaten werden nicht im Repository gespeichert. Nach dem Flashen findest du unter **Settings → Service** die lokale IP-Adresse sowie einen zufällig erzeugten Zugangscode. Öffne im Heimnetz `http://<CYD-IP>/`, melde dich mit Benutzername `admin` und dem angezeigten Code an und trage dort die Google-Apps-Script-Web-App-URL sowie den API-Schlüssel ein. Die Werte werden ausschließlich in der lokalen SPIFFS-Konfiguration des Geräts gespeichert.
+
+**Sicherheit:** Die Konfigurationsseite ist per HTTP Digest-Authentifizierung geschützt, aber HTTP selbst verschlüsselt die übertragenen Formulardaten nicht. Deshalb nur in einem vertrauenswürdigen privaten WLAN verwenden; nicht ins Internet weiterleiten oder per Portfreigabe veröffentlichen.
