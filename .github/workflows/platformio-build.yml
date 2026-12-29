@@ -35,13 +35,18 @@ jobs:
       - name: Compile unit-test firmware
         run: pio test -e test --without-uploading --without-testing
 
+      - name: Package firmware binaries
+        run: |
+          mkdir -p release
+          cp .pio/build/esp32dev/firmware.bin release/
+          cp .pio/build/esp32dev/bootloader.bin release/
+          cp .pio/build/esp32dev/partitions.bin release/
+          cp flash_windows.bat release/
+
       - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
           name: cyd-dashboard-esp32dev-${{ github.sha }}
-          path: |
-            .pio/build/esp32dev/firmware.bin
-            .pio/build/esp32dev/bootloader.bin
-            .pio/build/esp32dev/partitions.bin
+          path: release/*
           if-no-files-found: error
           retention-days: 30
