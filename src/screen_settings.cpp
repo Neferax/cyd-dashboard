@@ -129,7 +129,7 @@ static const int MNU_SB_W    = 22;
 static const int MNU_ARROW_H = 22;
 static const int MNU_LIST_W  = SCREEN_W - MNU_SB_W;
 static const int MNU_ROW_H   = 28;
-static const int MNU_NROWS   = 12;  // 6 sub-pages + 6 inline controls
+static const int MNU_NROWS   = 14;  // 7 sub-pages + 7 inline controls
 
 /**
  * @brief Draw the compact settings menu with useful device controls and a draggable scrollbar.
@@ -167,11 +167,11 @@ static void drawMenu() {
     // Compact row order:
     // 0 Brightness, 1 Distance Units, 2 ISS Pass Alert, 3 ISS Pass LED,
     // 4 Lightning LED, 5 Location, 6 Screens, 7 Startup LED,
-    // 8 Stocks Tracker, 9 Temperature, 10 Timezone, 11 Touch Calibrate.
-    // Radio-specific Callsign, ISS frequency and Mode Filter entries are removed.
-    static const char* labels[6] = {
-        "Brightness", "Location", "Screens",
-        "Stocks Tracker", "Timezone", "Touch Calibrate"
+    // 8 Stocks Tracker, 9 Temperature, 10 Service, 11 Timezone,
+    // 12 Touch Calibrate. Radio-specific settings are removed.
+    static const char* labels[7] = {
+        "Brightness", "Location", "Screens", "Stocks Tracker",
+        "Service", "Timezone", "Touch Calibrate"
     };
 
     // Two-option selector, right-justified and sized to match the ON/OFF toggle
@@ -287,9 +287,9 @@ static void drawMenu() {
 
         } else {
             // Sub-page rows: 0 Brightness, 5 Location, 6 Screens,
-            // 8 Stocks Tracker, 10 Timezone, 11 Touch Calibrate.
+            // 8 Stocks Tracker, 10 Service, 11 Timezone, 12 Touch Calibrate.
             int li = (ri == 0) ? 0 : (ri == 5) ? 1 : (ri == 6) ? 2
-                   : (ri == 8) ? 3 : (ri == 10) ? 4 : 5;
+                   : (ri == 8) ? 3 : (ri == 10) ? 4 : (ri == 11) ? 5 : 6;
             spr.setTextColor(C(COL_WHITE));
             spr.setCursor(14, ry + 8);
             spr.print(labels[li]);
@@ -996,8 +996,9 @@ bool settingsTouchUp(int32_t sx, int32_t sy,
                     case 5:  g_page = PAGE_LOCATION; break;
                     case 6:  g_page = PAGE_SCREENS; g_scrScroll = 0; break;
                     case 8:  g_page = PAGE_TRACKER; break;
-                    case 10: g_page = PAGE_TIMEZONE; break;
-                    case 11: g_page = PAGE_CALIBRATE; break;
+                    case 10: g_page = PAGE_SERVICE; break;
+                    case 11: g_page = PAGE_TIMEZONE; break;
+                    case 12: g_page = PAGE_CALIBRATE; break;
                 }
             }
         }
