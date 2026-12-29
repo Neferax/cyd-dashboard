@@ -284,6 +284,20 @@ extern volatile bool    g_tzLookupReq;   // true = lookup requested
 extern volatile float   g_tzLookupLat;
 extern volatile float   g_tzLookupLon;
 
+// ─── AdGuard Home ──────────────────────────────────────────────────────────────
+/** @brief DNS statistics returned by AdGuard Home /control/stats. */
+struct AdGuardData {
+    bool     valid = false;
+    bool     running = false;
+    uint32_t totalQueries = 0;
+    uint32_t blockedQueries = 0;
+    uint32_t allowedQueries = 0;
+    float    blockedPercent = 0.0f;
+    uint32_t lastSuccessMs = 0;
+    int      httpCode = 0;
+};
+extern AdGuardData g_adguard;
+
 // ─── Fetch state tracking ─────────────────────────────────────────────────────
 // Written by the fetch task, read by the main loop for status reporting.
 // Individual uint8_t writes on a 32-bit CPU are atomic, so no mutex needed.
@@ -309,6 +323,7 @@ enum FetchSrc : uint8_t {
     FSRC_CONTESTS,
     FSRC_PSK,
     FSRC_FT8,
+    FSRC_ADGUARD,
     FSRC_COUNT
 };
 
