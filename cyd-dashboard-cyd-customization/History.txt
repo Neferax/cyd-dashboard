@@ -1,0 +1,918 @@
+CYD Dashboard — Version History
+================================
+
+1.18.033  2026-08-07
+  [Feature] The FT8 Spots screen can now show FT4 spots instead. Open the
+            options overlay (tap the band legend) and use the new Mode selector
+            to switch between FT8 and FT4; the choice is saved. The screen name
+            in the status bar and screen-picker follows the mode ("FT8 Spots" /
+            "FT4 Spots"), and the PSK Reporter query is filtered to the selected
+            mode. Switching mode clears the old spots and fetches the new mode
+            immediately rather than waiting for the 5-minute refresh cycle.
+            The generic term "FTx" is used where the mode is ambiguous (the
+            options overlay title).
+
+1.18.032  2026-07-28
+  [Change] The ISS green LED now tracks radio contactability, not naked-eye
+           visibility: it flashes whenever the ISS is above the horizon over the
+           QTH (a geometric pass, MIN_EL 5 deg), day or night, instead of
+           requiring the ISS to be sunlit with a dark local sky. The setting is
+           renamed "ISS Visible LED" -> "ISS Pass LED" to match; the LED now
+           agrees with the ISS Tracker "VISIBLE NOW" card and the pass auto-jump.
+  [Fix] Long-uptime heap fragmentation that starved the mbedTLS handshake (HTTP
+        sources kept working while every HTTPS source failed with "SSL - Memory
+        allocation failed", eventually forcing a reboot). Addressed on several
+        fronts:
+        - News thumbnail sprites are allocated once and reused instead of
+          create/deleteSprite() on every new hero image (~15 KB of DMA-heap
+          churn per refresh — a leading fragmentation source).
+        - Pre-flight guard: the TLS handshake is skipped (rather than churning
+          failed partial allocations) when the largest contiguous block is below
+          what mbedTLS needs; a reboot follows only after sustained starvation.
+        - The SSL reserves reclaim the critical ctx block first (losing it dooms
+          HTTPS; losing x509 is harmless and self-heals), and a single ctx miss
+          is ridden out for a few cycles rather than rebooting immediately.
+        - The x509 reserve is raised 12288 -> 18432 B so releasing it clears the
+          TLS record-buffer threshold on its own, without relying on a fragmented
+          neighbour block coalescing.
+        Uptime went from a reboot every ~15-20 min to many hours.
+  [Fix] Solar (hamqsl) — the most memory-hungry fetch — no longer fails the
+        handshake with "BIGNUM - Memory allocation failed" at low-heap moments.
+        Its ~6 KB buffer is now allocated AFTER the handshake (inside the stream
+        consumer), freeing that heap for the RSA certificate verify.
+  [Change] PSK Reporter and FT8 Spots now poll every 5 min (was 2 min). Both hit
+           retrieve.pskreporter.info, whose retrieve API rate-limits (~once per
+           5 min); the old cadence got the device blocked with HTTP 503.
+  [Change] Cleaner fetch logs: the SSL error string is printed only for genuine
+           connection-level failures (negative HTTP codes), not for real server
+           responses like 503/404 (which used to show a stale, misleading
+           CTR_DRBG/SSL string).
+
+1.18.031  2026-07-24
+  [Feature] Added a PlatformIO/Unity unit-test suite (test/test_logic), run with
+            "pio test -e test". Because the codebase is welded to hardware headers,
+            the tests run on the ESP32 against the real firmware code (the new
+            [env:test] compiles src/ in and defines RUN_UNIT_TESTS so main.cpp
+            hands setup()/loop() to the Unity runner). Covers gridToLatLon,
+            classifyMode, tzFindByIana, callCountry, and fmtPrice.
+  [Fix] fmtPrice thousands-grouping off-by-one: prices with 4/5/7-digit integer
+        parts were mis-punctuated (e.g. 5123.45 -> ",5123.45", 1234567.89 ->
+        ",123,4567.89"). Now groups correctly (5,123.45 / 1,234,567.89), which
+        fixes the Stocks Tracker price and Y-axis labels. Caught by the new tests.
+
+1.18.030  2026-07-23
+  [Fix] Screenshots use the lean SdFat library on hardware VSPI, mounted once and
+        kept mounted. SdFat's ~512-byte footprint (vs the Arduino SD library's
+        ~24 KB esp_vfs_fat stack) leaves the mbedTLS reserve intact, so no unmount
+        cycling is needed — which also fixes the "No SD card" remount failures.
+        Logs heap/largest-block around the mount for verification.
+
+1.18.029  2026-07-23
+  [Fix] Screenshot SD re-mount reliability: begin the VSPI bus once and keep it
+        (cycling SPI end/begin doesn't re-init on the ESP32, which caused a
+        "No SD card" after the first capture). Still unmount the filesystem
+        (SD.end) per shot to free the FAT buffers.
+
+1.18.028  2026-07-23
+  [Fix] Screenshot no longer starves TLS / triggers an SSL-reboot. The SD card is
+        now mounted only for the moment of the capture and unmounted immediately
+        after — keeping it mounted permanently collapsed the largest contiguous
+        heap block that the mbedTLS handshake reserve needs.
+
+1.18.027  2026-07-23
+  [Fix] Screenshot colours corrected — readRect returns byte-swapped RGB565, so
+        the bytes are now swapped before packing the BMP (orange was appearing
+        blue, yellow as magenta).
+
+1.18.026  2026-07-23
+  [Fix] SD screenshots working: the touch is now bit-banged in software
+        (LovyanGFX touch spi_host = -1), which frees the VSPI hardware for the SD
+        card. The SD uses hardware VSPI at 25 MHz (fast, no freeze). This mirrors
+        the standard CYD approach (bit-banged touch + hardware-SPI SD) and fixes
+        both the earlier mount failure and the touch dying after a screenshot.
+        Reverted the SdFat software-SPI workaround.
+
+1.18.025  2026-07-23
+  [Fix] SD screenshots now use software (bit-banged) SPI via SdFat. Both hardware
+        SPI hosts are taken (display HSPI, touch VSPI), so hardware SD.begin
+        always failed; software SPI on GPIO 18/19/23/5 coexists with the touch.
+        Slower (brief freeze while writing), but functional.
+
+1.18.024  2026-07-23
+  [Change] SD screenshot: added serial diagnostics ([sd] ...) and a clock-speed
+           fallback (20/8/4/1 MHz) to the SD mount, to debug "No SD card".
+
+1.18.023  2026-07-23
+  [Change] Removed the vestigial 2-second long-press that opened Settings (it was
+           unreliable on the resistive panel and superseded by the status-bar
+           cog). The only hold gesture now is the 3-second screenshot press.
+
+1.18.022  2026-07-23
+  [Feature] Settings > Service sub-menu (for documentation screenshots):
+            - "Screenshot (3s hold)": when ON, holding the screen for 3 s saves a
+              24-bit BMP of the current frame to the SD card (scr0000.bmp, ...);
+              a toast confirms. While enabled, the 3 s hold replaces the 2 s
+              settings long-press (open Settings via the cog instead).
+            - "Fake Lightning": stages a lightning alert (red LED + banner).
+            - "Fake ISS Pass": injects a synthetic overhead ISS pass.
+            Fakes are ON/OFF toggles that reset on reboot. microSD uses the CYD's
+            VSPI slot (CS 5, SCK 18, MISO 19, MOSI 23).
+
+1.18.021  2026-07-23
+  [Change] Settings: the Distance Units (mi/km) and Temperature (C/F) selector
+           buttons are now right-justified and sized to match the ON/OFF toggle
+           buttons, with their labels centred.
+
+1.18.020  2026-07-23
+  [Change] Settings menu "Tracker" renamed to "Stocks Tracker" (and its sub-page
+           header), moved up to keep the list alphabetical (now between Startup
+           LED and Temperature).
+
+1.18.019  2026-07-23
+  [Change] Settings cog redrawn again as a symmetric 11x11 8-tooth gear bitmap
+           (Lucide-style, with a centre hole) — the crossed-bar version looked
+           like a fried egg.
+
+1.18.018  2026-07-23
+  [Fix] Settings cog redrawn as a solid gear (round body + four chunky teeth +
+        hub hole) instead of the spiky "sunshine" with detached corner teeth.
+  [Fix] Blue startup LED now keeps flashing until the PSK Reporter and FT8 Spots
+        data have also loaded (they were previously excluded from the check, so
+        it stopped while those screens still showed "Fetching...").
+
+1.18.017  2026-07-23
+  [Change] Status bar icons: the jump-to-screen button now uses the three-bar
+           (hamburger) icon, and the settings button is a proper cog instead of
+           the bars. Touch targets unchanged.
+
+1.18.016  2026-07-23
+  [Change] Removed the Rewind and Fast Forward icons from the status bar — the
+           jump-to-screen menu (Circle button) and horizontal swipes cover
+           screen navigation. Status bar right side is now Play/Pause, Circle,
+           WiFi, settings.
+
+1.18.015  2026-07-23
+  [Feature] Onboard blue LED flashes at startup while the screens are still being
+            populated with fetched data, and stops once the initial fetches
+            complete. Toggle under Settings > "Startup LED" (default ON).
+  [Fix] News headline popup made taller so the descender of "tap to close" no
+        longer hangs below the box border.
+
+1.18.014  2026-07-23
+  [Feature] Tap a headline on the BBC News or Apple News screen to open the full
+            headline in a popup box (headlines that don't fit are otherwise cut
+            short). Tap anywhere to close; it also auto-closes after 30s, and
+            auto-play pauses while it is open.
+
+1.18.013  2026-07-23
+  [Fix] Lightning alert banner made taller so the descender of "Tap" no longer
+        hangs below the box border.
+
+1.18.012  2026-07-23
+  [Change] Lightning-alert LED refinements. The red/green alternation now fires
+           whenever the ISS Tracker screen is being viewed during a lightning
+           alert (rather than requiring an optically-visible pass). Added a
+           Settings > "Lightning LED" ON/OFF toggle (default ON) to enable/disable
+           the red flashing; the alert banner still shows regardless.
+
+1.18.011  2026-07-23
+  [Feature] Lightning alert. When a thunderstorm is forecast within the next
+            hour (lightningHours 0-1) the onboard LED flashes red, and a red
+            "LIGHTNING ALERT" banner appears on the Weather screen between the
+            current-conditions block and the 7-day forecast (the forecast bars
+            compress to make room). Tapping the banner silences the red LED
+            (the banner stays as a warning); it re-arms when the alert clears.
+            If an ISS pass is visible during a lightning alert the LED alternates
+            red/green. The 7-day layout is byte-identical when no alert is active.
+
+1.18.010  2026-07-22
+  [Change] Degree symbols now use the real font glyph (U+00B0) instead of a
+           hand-drawn circle: Weather current temp (°C/°F) and the 5-day
+           max/min figures, plus the ISS Tracker pass panel (Az/El, rise/set
+           azimuth, max elevation). DejaVu18 gained the extended glyph ranges so
+           the larger current-temp unit can render °C/°F as text.
+
+1.18.009  2026-07-22
+  [Feature] Extended the DejaVu9/12 fonts further with the Euro sign (0x20AC) and
+            the General-Punctuation block (0x2013-0x2026: en/em dash, curly single
+            and double quotes, bullet, ellipsis). News text now shows a real € and
+            a proper wide em-dash / ellipsis instead of ASCII stand-ins. (Curly
+            quotes render but, at 9-12px, look much like straight quotes — the
+            curl needs more pixels than these sizes provide.) Higher Unicode
+            (arrows, emoji, etc.) still folds to ASCII / '?'.
+
+1.18.008  2026-07-22
+  [Feature] Real £ and accented-letter glyphs. The DejaVu9/12 fonts (used for all
+            news / DX / contest text) are extended with the full Latin-1 range
+            (0xA0-0xFF): £, ©, ®, °, and every accented letter (é, ñ, ü, ç, ...)
+            now render properly instead of being transliterated. Base ASCII
+            glyphs are unchanged (copied verbatim); Latin-1 glyphs are rendered
+            from DejaVuSans.ttf to match. Feed text keeps £/accents as UTF-8;
+            higher Unicode (curly quotes, dashes, ellipsis, EUR, emoji) still
+            folds to ASCII. New: src/fonts/dejavu_ext.cpp, tools/gen_dejavu_ext.py.
+
+1.18.007  2026-07-22
+  [Fix] News headlines no longer show blank squares for curly quotes, dashes,
+        ellipses, accented letters, and symbols. The DejaVu fonts only contain
+        ASCII (0x20-0x7E); the feed text pipeline now transliterates raw UTF-8
+        (not just HTML entities) down to ASCII equivalents before drawing
+        (e.g. curly quotes -> ", em-dash -> -, é -> e, £ -> GBP, … -> ...),
+        with anything unmappable shown as '?'. Applies to news, DX comments and
+        contest text.
+
+1.18.006  2026-07-22
+  [Change] Settings menu kept alphabetical — "ISS Frequencies" now sits between
+           "Distance Units" and "ISS Pass Alert" instead of at the bottom.
+
+1.18.005  2026-07-22
+  [Feature] Settings > "ISS Frequencies" — the SSTV, APRS and voice-repeater
+            input/output frequencies used by the Grey Line pass Doppler panel are
+            now user-configurable (they change over time). Tap a frequency to
+            open a digit spinner (DDD.DDD MHz, kHz resolution); values persist.
+            Defaults: SSTV 437.550, APRS 145.825, Repeater In 145.990,
+            Repeater Out 437.800.
+
+1.18.004  2026-07-22
+  [Feature] FT8 Spots band filter. Tap the band legend to open an options
+            screen listing every band with an ON/OFF state; tap a band to hide
+            or show it, tap outside to close. Hidden bands are removed from the
+            map (dots, lines, furthest/loudest, zoom) and dimmed in the legend
+            so it stays tappable even when everything is hidden. The selection
+            persists across reboots.
+
+1.18.003  2026-07-22
+  [Feature] Onboard green LED flashes on/off once a second while the ISS is
+            optically visible overhead (above the horizon, sunlit, and local
+            sky dark). Toggle it under Settings > "ISS Visible LED" (ON by
+            default). Uses the CYD's common-anode RGB LED green channel (GPIO16).
+
+1.18.002  2026-07-22
+  [Feature] Status bar navigation — added Rewind and Circle buttons between
+            Play/Pause and Fast Forward. Rewind steps back one screen (mirror of
+            Fast Forward); Circle opens a jump-to-screen menu listing every
+            enabled screen in a two-column grid — tap a screen to go straight to
+            it, tap elsewhere to dismiss. The current screen is highlighted.
+
+1.18.001  2026-07-22
+  [Change] PSK Reporter and FT8 Spots band legends now list bands sorted by
+           frequency, highest to lowest, instead of first-seen order.
+
+1.18.000  2026-07-21
+  [Feature] FT8 Spots screen — map of DX stations heard by receivers in your
+            grid square, sourced from PSK Reporter by receiverGrid. Tap the
+            furthest (orange) or loudest (green) station for a details overlay;
+            tap any other spot to highlight its band in the legend. The band
+            legend now auto-positions to whichever corner covers the fewest
+            spots instead of sitting fixed over the map.
+  [Fix] ROOT CAUSE of the long-running "screens stuck on Fetching..." problem.
+        mbedTLS was built with symmetric 16384-byte TLS content buffers, so a
+        handshake needed in_buf(16717) + out_buf(16717) = 33434 B CONTIGUOUS.
+        The board has ~85 KB free but only 17-35 KB contiguous, so that block
+        frequently did not exist; when the allocation failed partway through
+        handshake setup the partial allocations leaked and the largest free
+        block collapsed to ~4 KB permanently, after which every HTTPS fetch
+        failed until reboot. Verified on hardware: lb8bit went 34804 -> 4084 at
+        the first failure and never recovered.
+        The previous CONFIG_MBEDTLS_HARDWARE_AES=n fix could never have worked:
+        board_build.sdkconfig_flags is not a recognised PlatformIO option under
+        framework=arduino, and mbedTLS ships PREBUILT there, so nothing in
+        platformio.ini could reconfigure it.
+  [Chg] Migrated to framework = arduino, espidf on platform espressif32@5.4.0 —
+        the newest release whose Arduino core and framework-espidf share an
+        ESP-IDF (4.4.x); every 6.x pairs an IDF-4.4 Arduino core with espidf
+        5.x, which cannot be combined. This makes sdkconfig.defaults effective.
+        CONFIG_MBEDTLS_ASYMMETRIC_CONTENT_LEN with OUT_CONTENT_LEN=4096 drops
+        the contiguous requirement from 33434 B to 16717 B. IN stays at 16384
+        because a client must still be able to receive a full-size record.
+        Result: all 14 sources OK, lb8bit steady at 43000-51000 over 7 minutes.
+        NOTE: build with ~/.platformio/penv/bin/pio (Python 3.11) — this
+        platform's espidf.py imports pkg_resources, absent in Python 3.12+.
+  [Chg] Every fetch now goes through one transport, httpStream(), replacing
+        httpGet() and five separate hand-rolled copies of the SSL
+        release/reclaim choreography (weather, RSS, tracker, POTA, tz lookup).
+        The copies had already drifted — fetchWeather() was missing the
+        SO_LINGER RST the others had.
+  [Chg] Responses are consumed as they arrive rather than buffered whole:
+        scanTags() for attribute-style XML (PSK, FT8), scanBlocks() for element
+        blocks (DX spots, RSS items, contests), filtered streaming
+        deserializeJson() for SOTA, and httpFetchText() into a bounded buffer
+        for small payloads (ISS, solar, contest detail). Memory use no longer
+        scales with response size.
+  [Fix] SOTA "IncompleteInput" was silent truncation, not an undersized buffer.
+        streamReadText() ignored String::concat()'s return value, so an
+        allocation failure still advanced the byte count and produced a short
+        body. Raising the buffer to 24576 in 1.17.038 could not have fixed it.
+  [Fix] FT8 Spots touch handlers were defined but never called from main.cpp,
+        so the screen had no touch input at all and its details overlay was
+        unreachable dead code.
+  [Fix] The pre-flight "heap fragmented, skipping TLS" check still required
+        33434 B after the buffer change and was rejecting connections that
+        would have succeeded (seen at lb8bit=27648). Now TLS_MIN_CONTIG,
+        documented as needing to track CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN.
+  [Fix] fetchISS() returned without setting FS_FAIL on a malformed response,
+        leaving the source stuck ACTIVE instead of retrying.
+  [Chg] Panel dimension defines renamed WIDTH/HEIGHT -> CYD_PANEL_W/CYD_PANEL_H.
+        Building mbedTLS from source exposed a collision with its own WIDTH
+        macro in ecp_curves.c.
+  [Fix] Widened ten snprintf destination buffers whose output could be silently
+        truncated (screen_bbc, screen_clock, screen_greyline, screen_settings,
+        ui). The IDF build surfaced these as -Werror=all failures; rather than
+        suppress the check, the buffers are now sized so truncation is
+        impossible and -Werror=all is left ON. The project builds warning-clean;
+        fix new warnings rather than re-adding build_unflags.
+  [Fix] PAGE_CALIBRATE was missing from the settings touch switch, so touches
+        during calibration fell through silently. That is correct behaviour —
+        LovyanGFX's calibrateTouch() consumes its own input — but it is now
+        explicit, so -Wswitch keeps checking that switch for real gaps.
+  [Chg] Removed two dead variables (screen_contests maxW, ui digits).
+  [Add] VS Code workspace (cyd-dashboard.code-workspace) plus Build / Upload /
+        Monitor / Regenerate-sdkconfig tasks, with Windows command variants.
+  [Doc] README rewritten around building: the pkg_resources prerequisite, the
+        platform-pin rationale, the sdkconfig regeneration trap, and a
+        troubleshooting section. FT8 Spots added to the screens table and
+        screenshot grid (screen count corrected 13 -> 14).
+  [Chg] sdkconfig.esp32dev is generated and now gitignored; sdkconfig.defaults
+        is the source of truth. NOTE: editing sdkconfig.defaults has NO effect
+        until the generated file is deleted.
+  BUILD REQUIREMENT: platform 5.4.0's espidf.py imports pkg_resources, which
+        current toolchains no longer provide (Python 3.12 dropped implicit
+        setuptools bundling; setuptools removed the module in v81). One-time
+        fix for whichever interpreter runs pio:
+            ~/.platformio/penv/bin/python -m pip install "setuptools<81"
+        A PlatformIO core update can replace that interpreter and silently undo
+        it. See README > Building.
+  Note: ESP-IDF 5.5.x / Arduino 3.x (via the pioarduino fork) was evaluated and
+        rejected for now. It builds with only two config lines and no source
+        changes, and fixes the pkg_resources problem outright — but IDF 5.5.4
+        costs ~25 KB of heap, and even with the TLS receive buffer reduced to
+        8192 or 12288, feeds.bbci.co.uk and api.pota.app fail with
+        MBEDTLS_ERR_CTR_DRBG_REQUEST_TOO_BIG (not buffer-size related — 8192 and
+        12288 behave identically) and the firmware hit a LoadProhibited panic.
+        Worth retrying when pioarduino ships a newer IDF.
+  Note: hardware AES is deliberately left ENABLED. The PADLOCK error was
+        assumed to be an AES alignment fault, but contestcalendar.com
+        negotiates ECDHE-ECDSA-AES256-GCM-SHA384 — identical to
+        feeds.bbci.co.uk, which succeeds every run — and PADLOCK appeared in a
+        run where the heap took no damage at all.
+
+1.17.040  2026-07-20
+  [Add] FetchState enum (IDLE/ACTIVE/OK/FAIL) with a volatile g_fetchState[]
+        array indexed by FetchSrc. Every fetch function sets ACTIVE at entry and
+        OK or FAIL at every exit path. The 30-second status dump now shows the
+        actual state of each data source, making it possible to distinguish
+        "never attempted" from "currently fetching" from "succeeded" from
+        "all retries failed".
+
+1.17.039  2026-07-20
+  [Add] Serial debug for remote monitoring: screen-change log fires whenever
+        the displayed screen changes ("screen -> SOTA_SPOTS (#9)"). Periodic
+        status dump fires every 30 s showing each screen's data state
+        (ok/fetch, count) so the state of all 14 screens is visible without
+        needing to see the display.
+
+1.17.038  2026-07-20
+  [Fix] Added SO_LINGER RST to fetchPOTASpots(), fetchRSSNews(), and
+        fetchTracker() — all three have custom SSL connection code that was
+        missing the RST protection applied to httpGet() in 1.17.037. The POTA
+        function is the confirmed crash cause: when POTA returns HTTP -1/-11 its
+        orphan TCP receive buffer arrives ~30 s later, fragmented the heap below
+        the 33434 B mbedTLS minimum, and triggered ctx=FAIL → reboot.
+  [Fix] Increased SOTA response buffer from 16384 to 24576 bytes. The
+        ArduinoJson IncompleteInput error was caused by the 15-spot JSON
+        response exceeding 16 KB. Larger buffer allows full parse.
+
+1.17.037  2026-07-20
+  [Fix] Applied SO_LINGER RST to all HTTPS connections in httpGet(). After
+        http.GET() returns, lwip_setsockopt(SO_LINGER, l_onoff=1, l_linger=0)
+        is set on the underlying socket fd so that close() sends TCP RST instead
+        of FIN. RST causes the server to stop transmitting immediately and lwIP
+        to discard any in-flight data rather than parking it in a permanent 16 KB
+        receive buffer. This eliminates the root cause of all orphan-buffer /
+        ctx=FAIL crashes, regardless of which server misbehaves.
+  [Fix] Increased TLS handshake timeout from 10 s to 30 s. The original 10 s
+        was chosen to avoid BBC's 120 s hang (now handled by sc.setTimeout).
+        SOTA's api2.sota.org.uk likely uses RSA key exchange, which requires
+        1–3 s of CPU on the ESP32 per modular exponentiation — a legitimate
+        handshake can exceed 10 s. With RST protection, a timeout no longer
+        causes a crash, just a longer wait.
+  [Fix] Re-enabled SOTA Spots (boot + task loop). Previously disabled because
+        handshake timeouts caused orphan TCP buffers; RST now prevents those.
+  [Chg] Removed the post-error drain loop — RST makes it redundant since lwIP
+        discards in-flight data on RST close rather than buffering it.
+
+1.17.036  2026-07-20
+  [Fix] Added CONFIG_MBEDTLS_HARDWARE_AES=n to platformio.ini via
+        board_build.sdkconfig_flags. The ESP32 hardware AES engine requires
+        DMA-aligned buffers; mbedTLS does not guarantee alignment, triggering
+        MBEDTLS_ERR_PADLOCK_DATA_MISALIGNED on certain servers (notably
+        contestcalendar.com). Software AES is slower but correct and avoids
+        the orphan-buffer / ctx=FAIL crash. Contest Calendar re-enabled in
+        both boot sequence and task loop.
+  Note: SOTA Spots remains disabled — its crash is a TLS handshake timeout
+        (>10 s), unrelated to the PADLOCK/AES issue.
+
+1.17.035  2026-07-20
+  [Fix] SOTA Spots and Contest Calendar screens now show "Unavailable" rather
+        than spinning on "Fetching..." forever. Both data sources remain
+        disabled: plain HTTP redirects to HTTPS on both servers (confirmed
+        via curl), and HTTPS triggers ESP32-fatal TLS issues (handshake
+        timeout on SOTA; hardware AES PADLOCK on ContestCalendar). At boot
+        both data structs are marked valid=true/count=0 so the draw functions
+        immediately show the unavailable message instead of the loader spinner.
+
+1.17.034  2026-07-20
+  [Fix] SOTA Spots and Contest Calendar screens no longer show "Fetching..."
+        indefinitely. Their data sources are disabled (orphan-buffer crash
+        risk); at boot they are now marked valid=true/count=0 so the draw
+        functions show "Unavailable" instead of spinning forever. Split the
+        draw condition (!valid → spinner, count==0 → unavailable message) in
+        screen_sota.cpp and screen_contests.cpp.
+  [Fix] Added 1-second drain on the SSL socket (sc) after HTTP error paths
+        in httpGet(). A failed connection (timeout, connection-refused) left
+        the TCP socket half-open; the server continued transmitting and lwIP
+        buffered a 16 KB orphan receive block ~30 s later. Draining the sc
+        directly after http.end() gives the server a chance to finish and
+        send FIN before our close, matching the drain already applied to the
+        success path.
+
+1.17.033  2026-07-20
+  [Fix] Added response drain in streamReadText() and streamReadBytes() after
+        the read loop. When the client stops reading mid-stream (maxBytes
+        reached), the server continues transmitting its remaining response data
+        into the TCP pipeline. lwIP allocates a 16 KB receive buffer ~30 s
+        after close to hold that data, permanently fragmenting the heap. By
+        draining up to 65536 B (max 2 s) before http.end(), the server can
+        finish sending and deliver its FIN before we close, preventing the
+        orphan buffer allocation. Root cause of the POTA → ctx=FAIL crash.
+
+1.17.032  2026-07-20
+  [Fix] Removed PSK Reporter and FT8 Spots from the boot fetch sequence.
+        Each successful pskreporter.info connection leaves a 16 KB orphan TCP
+        receive buffer ~30 s after close (the server continues transmitting
+        after the client disconnects). Running both at boot fragmented lb8bit
+        from 34804 to 18420 — below the 33434 B mbedTLS minimum — causing all
+        subsequent task-loop HTTPS fetches to fail. PSK and FT8 now run only
+        in the task loop, where their fragmentation effect is localised.
+  [Fix] Added pre-flight lb8bit check in httpGet(): if the largest free DMA
+        block after sslDataRelease() is < 33434 B, the TLS attempt is skipped
+        immediately with a log warning rather than failing mid-handshake and
+        wasting time on retries that cannot succeed.
+
+1.17.031  2026-07-20
+  [Fix] Disabled fetchSOTASpots() (boot + task loop). api2.sota.org.uk TLS
+        handshake consistently exceeds the 10 s timeout on ESP32, leaving an
+        abandoned TCP connection. The server continues transmitting; lwIP
+        allocates a 16 KB orphan receive buffer ~30 s later, fragmenting the
+        heap and triggering ctx=FAIL — the same mechanism as ContestCalendar.
+
+1.17.030  2026-07-20
+  [Fix] Disabled fetchContests() entirely (both boot sequence and task loop).
+        www.contestcalendar.com triggers the ESP32 hardware AES PADLOCK bug
+        (MBEDTLS_ERR_PADLOCK_DATA_MISALIGNED). After PADLOCK the server
+        continues transmitting; lwIP allocates a 16 KB orphan TCP receive
+        buffer ~30 s after connection close. This drops lb8bit from ~34 KB to
+        ~18 KB, which after sslX509Reclaim (−12288 B) leaves only 6132 B —
+        4 B short of the 6136 B needed for sslCtxReclaim — causing ctx=FAIL
+        and an infinite reboot loop. No application-level workaround is viable
+        without switching to software AES or a different contest data source.
+
+1.17.029  2026-07-20
+  [Fix] Added PADLOCK to the no-retry SSL error list. The ESP32 hardware AES
+        error (MBEDTLS_ERR_PADLOCK_DATA_MISALIGNED) occurs during data
+        transfer, not the handshake; retrying does not help and repeated
+        attempts accumulate lwIP TCP buffer leaks that degrade large-block DMA
+        memory. On PADLOCK, bail immediately and wait 10 s for lwIP to release
+        the stale TCP receive buffers before the next HTTPS connection.
+
+1.17.028  2026-07-20
+  [Fix] Added sc.setTimeout(15000) to cap socket reads at 15 s on all HTTPS
+        connections. setHandshakeTimeout(10) only covers the TLS negotiation
+        phase; if the server completes the handshake then goes silent (as seen
+        with BBC News), lwIP's default 120 s socket timeout would apply. This
+        prevents the 2-minute BBC stall that drained large-block DMA memory
+        and caused all subsequent HTTPS fetches to fail.
+
+1.17.027  2026-07-20
+  [Fix] Auto-reboot when the SSL context slot becomes permanently unrecoverable
+        (ctx=FAIL after sslAllReclaim). Once this occurs every HTTPS connection
+        fails forever; a clean reboot is the only way to restore the heap.
+  [Fix] Don't retry HTTPS on BIGNUM/allocation SSL errors. SOTA and Contest
+        Calendar use EC key exchange which requires large transient BIGNUM
+        allocations; retrying 3× on these errors drains large-block DMA memory
+        irreversibly. Fail-fast and move on instead.
+  [Fix] PSK Reporter and FT8 Spots now fetch before SOTA and Contest Calendar
+        in the boot sequence, so they run while heap is still healthy rather
+        than after BIGNUM errors have degraded the SSL memory budget.
+
+1.17.026  2026-07-20
+  [Fix] Set TLS handshake timeout to 10 s (was 120 s default) on all HTTPS
+        connections. A single stalled handshake was blocking the entire fetch
+        sequence for 2 minutes and leaving a permanent ~2.5 KB hole in the
+        large-block DMA heap, causing cascading SSL failures for all subsequent
+        fetches in the boot sequence.
+
+1.17.025  2026-07-20
+  [Fix]  Reverted static PSKData/FT8SpotsData locals (caused SSL heap drain by
+         increasing BSS at the expense of heap); the 12 KB fetch task stack
+         (v1.17.024) alone is sufficient to prevent the stack-overflow crash.
+  [Fix]  Added 500 ms cooldown after each pskreporter HTTPS fetch so mbedTLS
+         can fully release the DMA SSL record buffer before the next connection.
+  [Debug] All [tag] log lines in fetch.cpp now carry a [MM:SS.mmm] timestamp
+          so fetch durations and SSL timing are visible in serial output.
+
+1.17.024  2026-07-20
+  [Feature] New "FT8 Spots" screen showing DX contacts heard by local amateur
+            radio stations near the QTH. Data sourced from PSK Reporter via the
+            receiverGrid query (shows what stations in your grid square are
+            hearing). Spots are colour-coded by band, with pulsing rings on the
+            furthest DX station (orange) and the loudest signal (green). Touch
+            a spot for callsign, country, grid, band, SNR, distance, and the
+            receiving station's callsign. Screen refreshes every 2 minutes.
+
+1.17.023  2026-07-19
+  [Feature] Grey Line map automatically zooms in while the ISS is visible.
+            The view is centred between the ISS and the QTH with at least
+            18° of context on each side, scaled to maintain the correct
+            screen aspect ratio. The map returns to the full world view
+            as soon as the pass ends.
+
+1.17.022  2026-07-19
+  [Fix] Doppler frequencies, bearing, and elevation now update every screen
+        redraw (~1 s) rather than only when the ISS fetch fires (every 30 s).
+        The orbital state (mean anomaly, epoch, longitude) is saved at each
+        API poll; the draw function propagates the ISS position analytically
+        forward in time from that epoch so all real-time values stay smooth
+        between API calls.
+
+1.17.021  2026-07-19
+  [Feature] Real-time Doppler-corrected radio frequencies during a live ISS
+            pass. A "RADIO DOPPLER" panel appears in the bottom-right corner
+            whenever the ISS is above the horizon, showing four frequencies
+            updated every screen redraw (~1 s):
+            - SSTV RX   437.550 MHz (receive; shifts +/- ~10 kHz)
+            - APRS RX   145.825 MHz (receive; shifts +/- ~3.5 kHz)
+            - RPT RX    437.800 MHz (receive downlink from repeater)
+            - RPT TX    145.990 MHz (transmit to ISS; pre-compensated so the
+                                     ISS repeater receives the nominal uplink
+                                     frequency)
+            The range rate is computed from the same analytical orbital model
+            used for pass prediction, using a 1-second numerical derivative
+            of the slant range. Frequencies are displayed to 3 decimal places
+            (kHz resolution). Colours distinguish downlink (blue) from uplink
+            (amber).
+
+1.17.020  2026-07-19
+  [Feature] While the ISS is above the horizon, the Grey Line pass box now
+            shows the current bearing (azimuth) and elevation as seen from
+            the QTH, updated every screen redraw (~1 s). The line reads
+            "Az: NNW 312°  El: 23°" using the live ISS position. This
+            makes it easy to point a directional antenna or binoculars
+            without doing mental arithmetic. The box grows by one line
+            during a live pass to accommodate this information.
+
+1.17.019  2026-07-18
+  [Fix] ISS symbol on the Grey Line map only changes to the visibility
+        colour (green / yellow-green / amber / grey) while the ISS is
+        actually above the horizon. It returns to the default cyan when
+        the ISS is out of sight.
+
+1.17.018  2026-07-18
+  [Feature] While the ISS is above the horizon, the pass box on the Grey
+            Line screen shows a live countdown to loss of signal, e.g.
+            "3m 47s remaining", in green on the line below the pass times.
+            The countdown updates every screen redraw (~1 s).
+
+1.17.017  2026-07-18
+  [Feature] ISS symbol on the Grey Line map now uses the same colour
+            coding as the visibility line in the pass box: green (sunlit,
+            dark sky), yellow-green (sunlit, twilight), amber (sunlit,
+            daylight), or grey (ISS in Earth's shadow). The halo glow
+            is a dim tint of the same colour.
+
+1.17.016  2026-07-18
+  [Feature] ISS pass box on the Grey Line screen now shows a visual
+            observability line based on the Sun/ISS/Earth geometry at the
+            time of the pass:
+            - "ISS in Earth's shadow" (grey) — ISS is on the night side,
+              backlit is irrelevant; not optically visible
+            - "Sunlit, dark sky" (green) — ISS is illuminated and the
+              observer is in darkness; best conditions for visual tracking
+            - "Sunlit, twilight" (yellow-green) — ISS lit but sky is
+              transitioning; reasonable conditions
+            - "Sunlit, daylight" (amber) — ISS lit but sky too bright for
+              easy visual confirmation of pointing
+            The check uses the ISS orbital position at the pass midpoint
+            (recomputed from the same analytical model used for pass
+            prediction) and standard solar illumination geometry.
+
+1.17.015  2026-07-18
+  [Fix] Distance Units and Temperature toggles could not be switched back
+        once changed. The tap boundary was incorrectly set to the screen
+        midpoint (x=149) rather than between the drawn buttons (x≈238),
+        so tapping either button always registered as the right-hand
+        choice. Fixed by using a threshold that sits between the two
+        rendered button positions.
+
+1.17.014  2026-07-18
+  [Fix] Temperature and distance unit changes now take effect instantly
+        without waiting for a weather re-fetch. Weather data is always
+        fetched in °C and mph; conversion to °F and km/h is applied at
+        draw time for the current temperature, 7-day max/min values, and
+        per-tile wind speeds. Distance screens (DX/POTA/SOTA/PSK) already
+        converted at draw time so were unaffected.
+
+1.17.013  2026-07-18
+  [Feature] Temperature and distance units are now user-configurable.
+            Settings menu has two new inline selectors:
+            "Distance Units" (mi / km) and "Temperature" (C / F).
+            Changing temperature or distance units triggers an immediate
+            weather re-fetch so the new unit is served directly by the
+            Open-Meteo API. Affected screens:
+            - Weather: current and 7-day temperatures, wind speed label
+              (mph / km/h), and bar colour thresholds
+            - DX Spots, POTA Spots, SOTA Spots: spotter and DX distances
+            - PSK Reporter: furthest-station label and tap overlay
+
+1.17.012  2026-07-01
+  [Fix] Settings menu rows are now in alphabetical order: Brightness,
+        Callsign, ISS Pass Alert, Location, Mode Filter, Screens,
+        Timezone, Touch Calibrate, Tracker.
+
+1.17.011  2026-07-01
+  [Fix] Settings menu "ISS Pass Alert" row is now greyed out and
+        non-interactive when the Grey Line screen is disabled in
+        Settings > Screens. The row shows "(Grey Line off)" in place of
+        the ON/OFF buttons and ignores taps. The toggle becomes active
+        again as soon as the Grey Line screen is re-enabled.
+
+1.17.010  2026-07-01
+  [Feature] Settings menu now has a sidebar scrollbar (up/down arrows +
+            proportional drag thumb) matching the Timezone and Screens
+            pages. All 9 menu rows are reachable; row height is unchanged
+            at 28px. Swipe up/down also scrolls the list.
+
+1.17.009  2026-07-01
+  [Feature] Brightness control in Settings > Brightness. A draggable
+            slider lets you set the backlight level from dim to full;
+            four preset buttons (25% / 50% / 75% / 100%) allow quick
+            selection. The change takes effect immediately on drag and
+            is saved to flash when you tap back. Lower brightness
+            reduces backlight power draw which may help with flickering
+            on USB-powered boards. Setting is persisted and applied on
+            boot (replaces the previous hardcoded value of 210).
+
+1.17.008  2026-07-01
+  [Feature] Tapping the WiFi signal bars in the status bar shows an info
+            overlay with the access point SSID, IP address, MAC address,
+            and signal strength in dBm with a small bar graphic. Tap
+            anywhere to dismiss. The overlay appears on top of whichever
+            screen is currently displayed.
+
+1.17.007  2026-07-01
+  [Feature] HF Conditions screen: tap any index tile (SFI, SSN, A, K, or
+            X-Ray) to show an info overlay explaining what the value means,
+            its full range, the ideal value, and its effect on HF radio
+            signals. Auto-scroll pauses while the overlay is visible. Tap
+            anywhere to dismiss.
+
+1.17.006  2026-07-01
+  [Fix] Grey Line ISS pass box no longer shows the confusing "ISS pass
+        data unavailable" message. The pass scan window has been extended
+        from 3 orbits (~4.7 h) to 5 days. When the next pass is more than
+        24 hours away a compact single line is shown instead of the full
+        box: "Next ISS pass: Thu 03 Jul  14:23". The full detail box
+        (times, bearings, duration, max elevation) only appears when the
+        pass is within 24 hours or already in progress.
+
+1.17.005  2026-07-01
+  [Feature] "ISS Pass Alert" setting (Settings menu, inline ON/OFF toggle,
+            default ON). When enabled, the dashboard automatically jumps to
+            the Grey Line screen the moment the ISS rises above 5° from
+            the QTH and holds there for the duration of the pass. When the
+            ISS sets again, normal auto-scroll resumes. Pressing the
+            Play/Pause button during a pass exits the hold immediately and
+            resumes auto-play rather than toggling pause as normal.
+
+1.17.004  2026-07-01
+  [Feature] Grey Line screen now shows a "Next ISS Pass" info box in the
+            bottom-left corner. Uses the same analytical orbital model as
+            the ground-track to scan forward up to 3 orbits and find the
+            next time the ISS rises above 5° elevation from the QTH.
+            Displays: rise and set time (local), rise and set bearing
+            (compass + degrees), pass duration, and peak elevation.
+            When the ISS is currently above the horizon the box turns
+            green and reads "ISS VISIBLE NOW" with set time instead.
+
+1.17.003  2026-07-01
+  [Feature] Clock screen moon now uses a real moon photograph (41×41 px
+            RGB565 texture from PROGMEM) masked with the same phase
+            illumination model. The lit half shows actual lunar surface
+            detail; the unlit half remains dark. Source image:
+            FullMoon2010.jpg (Wikimedia Commons, CC BY-SA 2.5).
+
+1.17.002  2026-06-30
+  [Feature] Settings > Screens now has the same right-hand sidebar as
+            Timezone — page-up/page-down arrows and a draggable scroll
+            thumb that also responds to taps in the empty track space.
+            The ON/OFF toggle buttons shifted left to make room.
+
+1.17.001  2026-06-30
+  [Fix] Timezone list scrollbar track now responds to taps above/below
+        the thumb (jumps straight to that position) and supports
+        dragging the thumb up/down. Added live touch-position
+        accessors (touchIsActive/touchCurrentX/touchCurrentY) so a
+        screen's draw function can react to an in-progress touch each
+        frame, not just the final tap/swipe reported on finger-up.
+
+1.17.000  2026-06-30
+  [Feature] Settings > Timezone list is now alphabetically sorted and
+            has a right-hand sidebar with page-up/page-down arrow
+            buttons and a proportional scroll thumb, making it obvious
+            the list extends below the screen and much easier to
+            navigate than swipe-only scrolling.
+  [Fix] Clock screen no longer hardcodes "BST"/"GMT" and "British
+        Summer Time"/"Greenwich Mean Time". The zone badge, sunrise/
+        sunset labels, and footnote are now all derived from the
+        actual configured timezone (via strftime("%Z") and the
+        selected TZ_LIST entry), so non-UK timezones display
+        correctly throughout the Clock screen.
+
+1.16.002  2026-06-30
+  [Fix] Timezone auto-detect lookup was reading Open-Meteo's response
+        through the shared httpGet() helper, which assumes
+        Content-Length framing. Open-Meteo always replies with chunked
+        Transfer-Encoding, so the JSON body was being corrupted by raw
+        chunk-size headers and every lookup failed with "Could not
+        detect timezone." Now uses http.getString() (chunk-aware),
+        matching the pattern already used by fetchWeather().
+
+1.16.001  2026-06-30
+  [Fix] Saving a new grid locator now immediately resets the Weather
+        screen to its boot-up "Fetching..." state instead of showing
+        stale data for the old location, and forces an immediate
+        re-fetch for the new coordinates.
+
+1.16.000  2026-06-30
+  [Feature] Automatic timezone detection from grid locator. When you
+            save a new location in Settings > Location, the device
+            looks up the IANA timezone for those coordinates via
+            Open-Meteo (the same API used for weather) and matches it
+            against the built-in timezone list, applying it
+            automatically. Falls back to a manual prompt if no match
+            is found. Fixes reports of incorrect time/weather display
+            after only setting the grid locator (e.g. EM74sc showing
+            London time instead of US Eastern).
+
+1.15.005  2026-06-29
+  [Fix] Propagation screen columns now use three equal-width zones
+        with 8px margins and centred Day/Night text. Eliminates the
+        large gap between Day and Night and balances left/right margins.
+
+1.15.004  2026-06-29
+  [Fix] Contest exchange word-wrap now uses the actual word-break
+        positions to calculate the box height, so wrapped lines stay
+        inside the panel border.
+
+1.15.003  2026-06-29
+  [Fix] All four status bar icons now use a uniform 16×10px bounding
+        box with consistent 6px gaps. Icons vertically centred within
+        the bar (3px top/bottom margin).
+
+1.15.002  2026-06-29
+  [Fix] Replaced settings cog icon with a hamburger menu (three
+        horizontal bars) — cleaner at 16px scale.
+
+1.15.001  2026-06-29
+  [Fix] Even 6px gap between all status bar buttons (play/pause,
+        advance, wifi, settings cog). Previously 2px between the
+        rightmost three.
+
+1.15.000  2026-06-29
+  [Feature] Redesigned status bar layout. Left: screen counter + name.
+            Centre: time. Right: play/pause button, advance (>>)
+            button, WiFi signal bars, settings cog icon. Each button
+            has its own tap zone. Content area taps no longer advance
+            the screen — use the >> button or swipe instead.
+
+1.14.004  2026-06-29
+  [Fix] Contest detail exchange field now word-wraps onto multiple
+        lines when too long to fit on a single line. The overlay panel
+        height adjusts automatically.
+
+1.14.003  2026-06-29
+  [Fix] Contest detail fetch failures now show "Could not load details"
+        in a red-bordered overlay instead of showing "Loading..." forever.
+        Handles missing ref, HTTP failure, and empty responses.
+
+1.14.002  2026-06-29
+  [Fix] Reverted touch offset_rotation to 0 (correct for CYD28
+        hardware wiring). calibrateTouch() handles axis mapping
+        through the 4-point calibration data automatically.
+
+1.14.001  2026-06-29
+  [Fix] Touch offset_rotation changed to 6 (origin top-left, matching
+        display rotation 1) so calibration maps axes correctly without
+        manual inversion. Calibration now clears stale data before
+        running so crosshairs use the correct coordinate system.
+
+1.14.000  2026-06-29
+  [Feature] All "Fetching..." and "Loading..." messages now animate
+            with cycling dots (0-3 dots every 400ms) instead of static
+            text. Applies to drawLoader() used by all screens, the PSK
+            Reporter waiting message, and the contest detail overlay.
+
+1.13.001  2026-06-29
+  [Fix] Removed manual X-axis inversion in touch handler — the
+        calibration data now handles axis mapping correctly.
+
+1.13.000  2026-06-29
+  [Feature] Touch screen calibration in Settings. Uses LovyanGFX's
+            4-point crosshair calibration. Results are saved to SPIFFS
+            and applied automatically on boot.
+
+1.12.005  2026-06-29
+  [Fix] Auto-play now fully pauses while contest detail overlay is
+        visible, and resets the cycle timer when dismissed so the user
+        has time to tap another contest. Animated "Loading..." dots
+        replace the static text while fetching contest details.
+
+1.12.004  2026-06-29
+  [Fix] Auto-play cycle timer now resets on finger-down so the screen
+        can't advance between touch-down and touch-up. Fixes contest
+        detail overlay being lost when auto-play cycles during the tap.
+
+1.12.003  2026-06-29
+  [Fix] Disabled brownout detector at boot — WiFi radio initialisation
+        draws ~300 mA which can trigger false brownout resets on USB-
+        powered CYD boards. Also added 500ms stabilisation delay before
+        WiFi and reduced TX power to 8.5 dBm during initial connection.
+
+1.12.002  2026-06-29
+  [Fix] Increased Arduino loop task stack from 8192 to 12288 bytes to
+        fix crash during WiFiManager autoConnect. The additional static
+        RAM from new features reduced stack headroom below what
+        WiFiManager needs.
+
+1.12.001  2026-06-29
+  [Fix] Reduced static RAM usage to fix reboot loop: Contest link field
+        replaced with compact ref param (80→16 bytes × 24 copies),
+        polygon buffers trimmed (400→370), ContestDetail fields shrunk.
+        Saved ~1.8 KB static RAM.
+
+1.12.000  2026-06-29
+  [Feature] Version number displayed in bottom-left corner of splash
+            screen on startup.
+
+1.11.000  2026-06-29
+  [Feature] Contest detail overlay — tap a contest to fetch and display
+            mode, bands, and exchange from contestcalendar.com.
+
+1.10.000  2026-06-29
+  [Feature] Mode filter for DX Spots, POTA Spots, and SOTA Spots.
+            Settings > Mode Filter lets you toggle CW, Voice, FT8, FT4,
+            Digital (RTTY/PSK), and Other on/off. Persisted to flash.
+
+1.09.000  2026-06-29
+  [Feature] Correct map aspect ratio when zooming on PSK Reporter screen.
+            Expands the narrower axis to match the screen's pixel ratio
+            so landmasses are not distorted.
+
+1.08.000  2026-06-29
+  [Feature] Polygon edge clipping — coastline edges no longer bleed into
+            the status bar when zoomed.
+
+1.07.000  2026-06-29
+  [Feature] Higher-resolution coastlines generated from Natural Earth 50m
+            data at half-degree resolution (~31 polygons, 11 KB flash).
+            Zoomed maps now show much smoother outlines.
+
+1.06.000  2026-06-29
+  [Feature] Auto-zoom PSK Reporter map to fit QTH plus all receiver
+            spots. Full world view when no spots are present.
+
+1.05.000  2026-06-29
+  [Feature] Distance units changed from kilometres to miles on PSK
+            Reporter screen (bottom label and info overlay).
+
+1.04.000  2026-06-29
+  [Feature] Furthest station callsign, band, and distance displayed at
+            bottom-left of PSK Reporter screen, aligned with callsign.
+
+1.03.000  2026-06-29
+  [Feature] Country name shown in PSK Reporter tap overlay, derived from
+            callsign prefix lookup (shared with DX Spots screen).
+
+1.02.000  2026-06-29
+  [Feature] Tap-to-inspect on PSK Reporter — tap the pulsing furthest
+            (orange) or loudest (green) spot to see callsign, grid,
+            band, SNR, distance, and FURTHEST/LOUDEST label. Tap again
+            to dismiss.
+
+1.01.000  2026-06-29
+  [Feature] "PSK Reporter unavailable" message when fetch fails, instead
+            of showing "Fetching PSK Reporter..." indefinitely.
+
+1.00.000  2026-06-29
+  [Feature] Animated pulsing rings on PSK Reporter screen highlighting
+            the furthest spot (orange) and loudest/highest-SNR spot
+            (green). Haversine distance calculation added.
