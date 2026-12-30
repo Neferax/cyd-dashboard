@@ -462,3 +462,8 @@ Die Kalender-Zugangsdaten werden nicht im Repository gespeichert. Nach dem Flash
 Die Bambu-Seite liest den Drucker lokal und ausschließlich lesend über MQTT/TLS (Port 8883). Unter **Settings → Service** findest du die IP-Adresse und den zufälligen Portal-Zugangscode. Öffne `http://<CYD-IP>/`, melde dich mit `admin` und dem angezeigten Code an und hinterlege die Drucker-IP, Seriennummer und den achtstelligen LAN-Zugangscode. Für die Statusabfrage muss der Drucker im lokalen Netzwerk erreichbar sein und der LAN-Zugang aktiviert sein. Die Firmware sendet nur eine Statusabfrage (`pushall`); Drucksteuerung ist nicht implementiert.
 
 Die lokalen Verbindungen zu Bambu MQTT und Google Apps Script nutzen derzeit TLS ohne Zertifikatsprüfung (Bambu stellt ein lokales selbstsigniertes Zertifikat bereit; die Google-Verbindung verwendet denselben bestehenden TLS-Transport wie die übrigen Datenquellen). Die Weiterleitung des Kalenderabrufs wird zusätzlich auf `script.googleusercontent.com` begrenzt. Das ist auf ein vertrauenswürdiges Heimnetz beschränkt; weder MQTT noch die Konfigurationsseite ins Internet freigeben.
+
+
+### CYD display geometry
+
+The ILI9341 panel is configured in its native landscape geometry (320 × 240). LovyanGFX rotation 6 is used for the upright landscape mounting with the USB connector on the right; do not switch this panel to the portrait-native 240 × 320 geometry with rotation 1.
