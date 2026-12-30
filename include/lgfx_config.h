@@ -118,7 +118,7 @@ public:
             cfg.y_max           = CYD28_TouchR_CAL_YMAX;
             cfg.pin_int         = 36;
             cfg.bus_shared      = true;
-            // Horizontal Screen - display.setRotation(1);
+            // CYD ILI9341 panel is mounted landscape-native; use rotation 6 for upright output with USB on the right.
             //cfg.offset_rotation = 0;      //  0,0 top right
             //cfg.offset_rotation = 1;    //  0,0 top left. X & Y swapped.  
             //cfg.offset_rotation = 2;    //  0,0 bottom left.
