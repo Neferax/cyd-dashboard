@@ -44,7 +44,11 @@
  */
 class LGFX : public lgfx::LGFX_Device
 {
+#if defined(CYD_ST7789)
+    lgfx::Panel_ST7789   _panel_instance;
+#else
     lgfx::Panel_ILI9341  _panel_instance;
+#endif
     lgfx::Bus_SPI        _bus_instance;
     lgfx::Light_PWM      _light_instance;
     lgfx::Touch_XPT2046  _touch_instance;
@@ -70,7 +74,7 @@ public:
             _panel_instance.setBus(&_bus_instance);
         }
 
-        {   // ILI9341 panel
+        {   // TFT panel (controller selected for CYD revision)
             auto cfg = _panel_instance.config();
             cfg.pin_cs           = 15;
             cfg.pin_rst          = -1;
@@ -85,7 +89,11 @@ public:
             cfg.dummy_read_pixel = 8;
             cfg.dummy_read_bits  = 1;
             cfg.readable         = true;
+#if defined(CYD_ST7789)
+            cfg.invert           = true;
+#else
             cfg.invert           = false;
+#endif
             cfg.rgb_order        = false;
             cfg.dlen_16bit       = false;
             cfg.bus_shared       = true;
