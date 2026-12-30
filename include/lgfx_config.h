@@ -57,11 +57,11 @@ public:
             auto cfg = _bus_instance.config();
             cfg.spi_host    = HSPI_HOST;
             cfg.spi_mode    = 0;
-            cfg.freq_write  = 55000000;
+            cfg.freq_write  = 40000000;  // Conservative ILI9341 clock for reliable CYD output
             cfg.freq_read   = 20000000;
             cfg.spi_3wire   = false;
             cfg.use_lock    = true;
-            cfg.dma_channel = 1;  // DMA disabled — testing if channel 1 was dropping tail-end of SPI rows
+            cfg.dma_channel = 0;  // Disable SPI DMA: avoids corrupted/partial rows on affected CYD panels
             cfg.pin_sclk    = 14;
             cfg.pin_mosi    = 13;
             cfg.pin_miso    = 12;
