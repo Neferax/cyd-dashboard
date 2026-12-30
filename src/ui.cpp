@@ -503,15 +503,23 @@ static void drawStatusBar(int screenID, bool autoPlay, bool paused) {
     }
     rx = s_sbCogX - GAP;
 
-    // WiFi signal bars
+    // WiFi status: signal bars when connected, unmistakable red X when offline.
     s_sbWifiX = rx - SB_SLOT_W;
     {
         int bars = getWiFiBars();
         int wfX = s_sbWifiX + 1;
-        for (int b = 0; b < 4; b++) {
-            int bh  = (IH * (b + 1) + 2) / 4;
-            uint32_t col = (b < bars) ? C(COL_GREEN) : C(COL_BORDER);
-            spr.fillRect(wfX + b * 4, IB - bh, 3, bh, col);
+        if (bars == 0) {
+            // Red crossed-out radio mark: disconnected (not merely weak signal).
+            uint32_t offCol = C(COL_RED);
+            spr.drawLine(wfX + 2, IT + 2, wfX + 13, IB - 2, offCol);
+            spr.drawLine(wfX + 13, IT + 2, wfX + 2, IB - 2, offCol);
+            spr.drawCircle(wfX + 7, IMY, 6, offCol);
+        } else {
+            for (int b = 0; b < 4; b++) {
+                int bh = (IH * (b + 1) + 2) / 4;
+                uint32_t col = (b < bars) ? C(COL_GREEN) : C(COL_BORDER);
+                spr.fillRect(wfX + b * 4, IB - bh, 3, bh, col);
+            }
         }
     }
     rx = s_sbWifiX - GAP;
