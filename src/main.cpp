@@ -578,6 +578,24 @@ void setup() {
         tft.setTouchCalibrate(g_settings.touchCal);
     tft.setBrightness(g_settings.brightness);
     tft.fillScreen(TFT_BLACK);
+
+    // Hardware orientation diagnostic: CYD mounted landscape, USB connector on the right.
+    // Keep this static pattern visible before allocating the framebuffer or starting Wi-Fi.
+    // If this pattern is corrupted, the fault is below the UI/rendering layer.
+    tft.drawRect(1, 1, 318, 238, TFT_WHITE);
+    tft.drawFastVLine(160, 1, 238, TFT_DARKGREY);
+    tft.drawFastHLine(1, 120, 318, TFT_DARKGREY);
+    tft.fillRect(8, 8, 72, 32, TFT_RED);
+    tft.fillRect(240, 8, 72, 32, TFT_GREEN);
+    tft.fillRect(8, 200, 72, 32, TFT_BLUE);
+    tft.fillRect(240, 200, 72, 32, TFT_YELLOW);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setTextSize(2);
+    tft.setCursor(94, 24);  tft.print("USB RIGHT");
+    tft.setCursor(94, 88);  tft.print("LANDSCAPE");
+    tft.setCursor(94, 152); tft.print("320 x 240");
+    delay(5000);
+
     uiInit(&tft);   // allocates 76,800 B sprite from the largest DMA block (~110 KB)
     Serial.printf("[ui] post-sprite lb8bit=%u  heap=%u\n",
                   heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
