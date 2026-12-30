@@ -573,13 +573,13 @@ void setup() {
     settingsLoad();
 
     tft.init();
-    tft.setRotation(1);
+    tft.setRotation(6);
     if (g_settings.touchCalValid)
         tft.setTouchCalibrate(g_settings.touchCal);
     tft.setBrightness(g_settings.brightness);
     tft.fillScreen(TFT_BLACK);
 
-    // Hardware orientation diagnostic: CYD mounted landscape, USB connector on the right.
+    // Hardware orientation diagnostic: landscape-native CYD panel, upright with USB connector on the right.
     // Keep this static pattern visible before allocating the framebuffer or starting Wi-Fi.
     // If this pattern is corrupted, the fault is below the UI/rendering layer.
     tft.drawRect(1, 1, 318, 238, TFT_WHITE);
