@@ -573,7 +573,7 @@ void setup() {
     settingsLoad();
 
     tft.init();
-    tft.setRotation(6);
+    tft.setRotation(1);
     if (g_settings.touchCalValid)
         tft.setTouchCalibrate(g_settings.touchCal);
     tft.setBrightness(g_settings.brightness);
