@@ -66,7 +66,7 @@ echo.
 echo Flashing CYD Dashboard to %PORT% ...
 echo Keep the display connected by USB.
 echo.
-call %PYTHON% -m esptool --chip esp32 --port "%PORT%" --baud 460800 write-flash -z 0x1000 "bootloader.bin" 0x8000 "partitions.bin" 0x10000 "firmware.bin"
+call %PYTHON% -m esptool --chip esp32 --port "%PORT%" --baud 460800 write_flash -z 0x1000 "bootloader.bin" 0x8000 "partitions.bin" 0x10000 "firmware.bin"
 if errorlevel 1 (
     echo.
     echo FLASH FAILED.
