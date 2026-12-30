@@ -14,7 +14,7 @@
 // Constructor: LGFX(int width, int height, uint8_t scaling = 1)
 
 // ─────────────────────────────────────────────────────────────
-//  Hardware – Cheap Yellow Display (ESP32 + ST7789 + XPT2046)
+//  Hardware – Cheap Yellow Display (ESP32 + ILI9341 + XPT2046)
 // ─────────────────────────────────────────────────────────────
 #else  // BOARD_CYD
 
@@ -36,7 +36,7 @@
 
 
 /**
- * @brief LovyanGFX device for the Cheap Yellow Display (ST7789 + XPT2046).
+ * @brief LovyanGFX device for the standard Cheap Yellow Display (ILI9341 + XPT2046).
  *
  * Wires up the display on HSPI, the PWM backlight, and the XPT2046 touch panel.
  * The touch is deliberately software bit-banged (spi_host = -1) so the VSPI
@@ -79,7 +79,7 @@ public:
             cfg.pin_cs           = 15;
             cfg.pin_rst          = -1;
             cfg.pin_busy         = -1;
-            // ST7789 native coordinates are portrait 240x320. main.cpp uses
+            // ILI9341 native coordinates are portrait 240x320. main.cpp uses
             // setRotation(1), exposing the dashboard's logical 320x240 landscape.
             cfg.memory_width     = CYD_PANEL_W;
             cfg.memory_height    = CYD_PANEL_H;
